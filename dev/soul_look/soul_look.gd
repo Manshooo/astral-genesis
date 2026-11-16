@@ -1,5 +1,5 @@
 extends Node3D
-## Витрина облика БФЖ: выбранный сгусток (вид снаружи) и клочья по краям кадра
+## Витрина облика БФЖ: стенды обликов (вид снаружи) и клочья по краям кадра
 ## (вид от первого лица), чтобы доводить облик глазами. Ничего из игры не трогает;
 ## запуск — F6 на сцене. Решения и выводы — [[Облик БФЖ]].
 
@@ -73,7 +73,7 @@ func set_fpv(variant: int, palette_index: int) -> void:
 	_apply_fpv()
 
 
-## Сгусток вблизи (0) или общий план (-1).
+## Стенд вблизи (номер в `Stands`) или общий план (-1).
 func focus(index: int) -> void:
 	_focus = index if index < _stands.get_child_count() else -1
 	if _focus < 0:
@@ -204,8 +204,8 @@ func _apply_fpv() -> void:
 func _hud_text() -> String:
 	var lines: Array[String] = []
 	if mode == Mode.SIDE:
-		lines.append("СНАРУЖИ — %s" % ("общий план" if _focus < 0 else "вблизи"))
-		lines.append("1 вблизи · 0 общий план · ЛКМ орбита · колесо зум")
+		lines.append("СНАРУЖИ — %s" % ("общий план" if _focus < 0 else String(_stands.get_child(_focus).name)))
+		lines.append("1–%d стенд вблизи · 0 общий план · ЛКМ орбита · колесо зум" % _stands.get_child_count())
 	else:
 		lines.append("ОТ ПЕРВОГО ЛИЦА — %s · %s" % [FPV_NAMES[fpv_variant], PALETTE_NAMES[palette]])
 		lines.append("ЛКМ захват мыши · WASD/QE полёт · 1–3 вариант · 0 без · C палитра · Esc мышь")
