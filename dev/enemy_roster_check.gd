@@ -19,6 +19,7 @@ const RUN_SEED := 424242
 const HOUND_ENEMY := "res://src/entities/enemy/e_enemy_hound.tscn"
 const SCIENTIST_ENEMY := "res://src/entities/enemy/e_enemy_scientist.tscn"
 const SOLDIER_ENEMY := "res://src/entities/enemy/e_enemy_soldier.tscn"
+const ASSAULT_ENEMY := "res://src/entities/enemy/e_enemy_soldier_assault.tscn"
 const L5_ENEMY := "res://src/entities/enemy/e_enemy_l5.tscn"
 const L5_BODY := "res://src/entities/body/e_body_l5.tscn"
 const HOUND_BODY := "res://src/entities/body/e_body_hound.tscn"
@@ -94,7 +95,7 @@ func _check_roster_composition() -> void:
 		1: [SCIENTIST_ENEMY],
 		2: [SCIENTIST_ENEMY, SOLDIER_ENEMY],
 		3: [SOLDIER_ENEMY],
-		4: [SOLDIER_ENEMY, HOUND_ENEMY],
+		4: [ASSAULT_ENEMY, HOUND_ENEMY],
 		5: [L5_ENEMY],
 	}
 	for depth: int in RS_LevelGraph.DEPTHS:
@@ -253,12 +254,24 @@ func _check_layers() -> void:
 	var unstable: Array[String] = []
 	var unregistered := 0
 	var not_origin := 0
+	var soldiers := 0
+	var wrong_patrols: Array[String] = []
+	var blocked_patrols: Array[String] = []
 	var l5_seen := 0
 	var unrolled := 0
 	var faces := {}
 	var restyled: Array[String] = []
 	for depth: int in RS_LevelGraph.DEPTHS:
 		await _reload_layer(depth)
+		var patrol_map := RID()
+		if depth >= 2 and depth <= 4:
+			var navigation := RunManager.layer.navigation
+			for frame in 300:
+				if navigation.is_ready():
+					break
+				await get_tree().physics_frame
+			if navigation.is_ready():
+				patrol_map = navigation.regions[LayerNavigation.PROFILES[0]].get_navigation_map()
 		var first := _roster_enemies()
 		total += first.size()
 		var allowed: Array[String] = []
@@ -274,6 +287,27 @@ func _check_layers() -> void:
 					unregistered += 0 if ECS.world.entities.has(child) else 1
 					var origin := child.get_component(C_BodyOrigin) as C_BodyOrigin
 					not_origin += 0 if origin and origin.body_id == child.get_meta(LayerStreamer.ROSTER_ID_META) else 1
+					var ai := child.get_component(C_EnemyAI) as C_EnemyAI
+					var soldier := child.scene_file_path in [SOLDIER_ENEMY, ASSAULT_ENEMY]
+					if soldier:
+						soldiers += 1
+						var id: StringName = child.get_meta(LayerStreamer.ROSTER_ID_META)
+						var marker_path := String(id).trim_prefix("%s/" % spawned.node_id)
+						var marker := spawned.entity.get_node_or_null(NodePath(marker_path)) as Marker3D
+						if marker == null or not marker.has_node("Patrol1") or not marker.has_node("Patrol2"):
+							wrong_patrols.append("%s без маркеров" % id)
+							continue
+						var points := PackedVector3Array([
+							marker.get_node("Patrol1").global_position,
+							marker.get_node("Patrol2").global_position,
+							marker.global_position,
+						])
+						if ai.patrol_points != points:
+							wrong_patrols.append("%s: %s, ожидался %s" % [id, ai.patrol_points, points])
+						if not _patrol_reaches_a_waypoint(ai, patrol_map):
+							blocked_patrols.append("%s (%s)" % [id, spawned.entity.scene_file_path.get_file()])
+					elif not ai.patrol_points.is_empty():
+						wrong_patrols.append("%s получил лишний маршрут" % child.name)
 
 		var looks := _roster_looks()
 		for id: StringName in looks:
@@ -291,12 +325,28 @@ func _check_layers() -> void:
 	_check("слой, собранный заново, возвращает тех же врагов на те же места", unstable.is_empty(), ", ".join(unstable))
 	_check("враги ростера зарегистрированы в мире", unregistered == 0, "%d вне мира" % unregistered)
 	_check("враг ростера несёт id своего маркера", not_origin == 0, "%d без C_BodyOrigin" % not_origin)
+	_check("маршруты комнат получили только солдаты (%d)" % soldiers,
+		soldiers > 0 and wrong_patrols.is_empty(), "; ".join(wrong_patrols.slice(0, 4)))
+	_check("на L2–L4 с каждого поста достижима хотя бы одна точка маршрута",
+		blocked_patrols.is_empty(), ", ".join(blocked_patrols))
 	print("  (врагов ростера на всех слоях: %d, существ L5: %d)" % [total, l5_seen])
 	_check("на дне встают существа L5", l5_seen > 0, "")
 	_check("облик врага с вариантами разыгран по месту", unrolled == 0 and not faces.is_empty(),
 		"%d не разыграны, обликов %d" % [unrolled, faces.size()])
 	_check("враги ростера разные с лица", faces.size() >= 3, "сочетаний облика и очков: %d" % faces.size())
 	_check("слой, собранный заново, возвращает врагов в тех же обликах", restyled.is_empty(), ", ".join(restyled))
+
+
+func _patrol_reaches_a_waypoint(ai: C_EnemyAI, map: RID) -> bool:
+	if not map.is_valid() or ai.patrol_points.size() < 2:
+		return false
+	var post := ai.patrol_points[-1]
+	for i in ai.patrol_points.size() - 1:
+		var goal := ai.patrol_points[i]
+		var path := NavigationServer3D.map_get_path(map, post, goal, true)
+		if path.size() > 1 and path[-1].distance_to(goal) <= ai.waypoint_reach:
+			return true
+	return false
 
 
 ## Убитый враг ростера оставляет труп с id маркера; съеденный труп — маркер не

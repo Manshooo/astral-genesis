@@ -42,7 +42,7 @@ static func strafe_scale(walk: C_Walk, move_direction: Vector3) -> float:
 func _walk_enemy(entities: Array[Entity], _components: Array, _delta: float) -> void:
 	for entity in entities:
 		var inp := entity.get_component(C_EnemyInput) as C_EnemyInput
-		_walk(entity, inp.move_direction, (entity as Node as Node3D).global_basis)
+		_walk(entity, inp.move_direction, (entity as Node as Node3D).global_basis, inp.speed_scale)
 
 
 ## [param basis] МИРОВОЙ: velocity мировая, transform — относительно родителя; враг в комнате, повёрнутой на четверть,

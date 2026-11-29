@@ -1,9 +1,9 @@
 extends "res://dev/check_harness.gd"
 ## Облик души (C_SoulCloud, S_SoulCloud) на настоящем e_player.tscn: вне тела
-## сгусток и след видны и идут за душой, вплотную к камере сгусток гаснет; во плоти гаснут все;
+## марево и нити видны и идут за душой, вплотную к камере сгусток гаснет; во плоти гаснут все;
 ## пересадка тело→тело и выход возвращают пустой слот меша, а не меш прошлого тела.
 ##
-## Ломается это тихо: облик, не погасший во плоти, висит дымом поверх тела, а
+## Ломается это тихо: облик, не погасший во плоти, остаётся поверх тела, а
 ## слот, запомнивший меш прошлого тела, после выхода оставляет душу в чужом теле.
 ## Слот — первая геометрия рига: частицы, вставшие раньше него в дереве, отняли
 ## бы его у O_BodyVisual, и вселение молча не надело бы меш.
@@ -52,21 +52,23 @@ func _run(world: World) -> void:
 	await get_tree().process_frame
 	var cloud := player.get_component(C_SoulCloud) as C_SoulCloud
 	var root := player.get_node(cloud.root_path) as Node3D
-	var head := player.get_node(cloud.head_path) as MultiMeshInstance3D
-	var trail := _particles_under(root)
+	var head := root.get_node("Haze") as MeshInstance3D
+	var trail := root.get_node("Threads") as MultiMeshInstance3D
 	var slot := RS_EntityVisuals.primary(player) as MeshInstance3D
 
 	# --- 1. Вне тела облик виден и идёт за душой -------------------------
 	_tick(10)
 	_check("вне тела сгусток виден", root.visible, "")
-	_check("вне тела след идёт", not trail.is_empty() and trail.all(func(p: GPUParticles3D) -> bool: return p.emitting),
-		"%d частиц под обликом" % trail.size())
-	_check("у сгустка столько карточек, сколько задано", head.multimesh.instance_count == cloud.count,
-		"%d из %d" % [head.multimesh.instance_count, cloud.count])
-	_check("основной меш рига — пустой слот души, а не частица облика",
+	_check("вне тела линза и нити видны", head.is_visible_in_tree() and trail.is_visible_in_tree(), "")
+	_check("нити имеют геометрию", trail.multimesh.instance_count > 0, str(trail.multimesh.instance_count))
+	_check("основной меш рига — пустой слот души, а не геометрия облика",
 		slot != null and slot.mesh == null, str(RS_EntityVisuals.primary(player)))
 
 	(player as Node as Node3D).global_position += Vector3(4.0, 0.0, 0.0)
+	_tick(3)
+	var path := (trail.material_override as ShaderMaterial).get_shader_parameter(&"path") as PackedVector3Array
+	_check("нити тянутся от текущей позиции к прошлой", path.size() == 32 and path[0].is_zero_approx()
+		and path[-1].x < -3.0, str(path))
 	_tick(120)
 	_check("сгусток ушёл за душой", head.global_position.distance_to((player as Node as Node3D).global_position) < 0.01,
 		"%s против %s" % [head.global_position, (player as Node as Node3D).global_position])
@@ -78,10 +80,10 @@ func _run(world: World) -> void:
 	var center := (player as Node as Node3D).global_position
 	near_camera.global_position = center + Vector3(0.0, 0.0, 0.2)
 	_tick(1)
-	var close := head.transparency
+	var close := minf(head.transparency, trail.transparency)
 	near_camera.global_position = center + Vector3(0.0, 0.0, 5.0)
 	_tick(1)
-	_check("камера вплотную — сгусток гаснет, издали — плотный", close > 0.9 and head.transparency == 0.0,
+	_check("камера вплотную — сгусток гаснет, издали — плотный", close > 0.9 and head.transparency == 0.0 and trail.transparency == 0.0,
 		"вплотную %.2f, издали %.2f" % [close, head.transparency])
 	near_camera.queue_free()
 
@@ -95,20 +97,16 @@ func _run(world: World) -> void:
 		_tick(1)
 		states.append({
 			"head": _decay_of(head),
-			"trail": _decay_of(trail[0]),
-			"amount": trail[0].amount_ratio,
+			"trail": _decay_of(trail),
 		})
 	var calm: Dictionary = states[0]
 	var low: Dictionary = states[1]
 	var faint: Dictionary = states[2]
-	_check("на спокойном запасе облик не призрачен", calm.head == 0.0 and calm.amount == 1.0,
+	_check("на спокойном запасе облик не призрачен", calm.head == 0.0 and calm.trail == 0.0,
 		str(calm))
 	_check("у порога сгусток и след призрачнее, и чем ближе, тем сильнее",
 		0.0 < low.head and low.head < faint.head and 0.0 < low.trail and low.trail < faint.trail,
 		"%s → %s" % [low, faint])
-	_check("на исходе частиц меньше, но не ноль",
-		faint.amount < low.amount and low.amount < 1.0 and faint.amount >= cloud.decay_amount,
-		"%s → %s при доле %.2f" % [low, faint, cloud.decay_amount])
 	life.current = soul_max
 
 	# --- 2. Во плоти облик гаснет весь ------------------------------------
@@ -125,7 +123,7 @@ func _run(world: World) -> void:
 
 	_check("захват состоялся", player.has_component(C_Embodied), str(body))
 	_check("во плоти сгусток погас", not root.visible, "")
-	_check("во плоти след не идёт", trail.all(func(p: GPUParticles3D) -> bool: return not p.emitting), "")
+	_check("во плоти линза и нити скрыты", not trail.is_visible_in_tree() and not head.is_visible_in_tree(), "")
 	_check("меш тела надет на слот", slot.mesh == body_mesh, "%s вместо %s" % [slot.mesh, body_mesh])
 
 	# --- 3. Пересадка тело→тело и выход возвращают пустой слот ----------
@@ -161,6 +159,8 @@ func _run(world: World) -> void:
 	_check("только вышедший сгусток рваный, а не сразу целый", _decay_of(head) > 0.5, "%.2f" % _decay_of(head))
 	_check("после выхода слот снова пуст, а не с мешем прошлого тела", slot.mesh == null, str(slot.mesh))
 	_check("после выхода сгусток снова виден", root.visible, "")
+	path = (trail.material_override as ShaderMaterial).get_shader_parameter(&"path") as PackedVector3Array
+	_check("при выходе след собран в новой позиции", path.size() == 32 and path[-1].is_zero_approx(), str(path))
 	_check("вышедший сгусток стоит в душе, а не там, где прятался",
 		head.global_position.distance_to((player as Node as Node3D).global_position) < 0.01,
 		"%s против %s" % [head.global_position, (player as Node as Node3D).global_position])
@@ -252,13 +252,6 @@ func _husk_center(husk: Node3D) -> Vector3:
 func _tick(frames: int) -> void:
 	for i in frames:
 		ECS.process(TICK, "gameplay")
-
-
-func _particles_under(node: Node) -> Array[GPUParticles3D]:
-	var found: Array[GPUParticles3D] = []
-	for p in node.find_children("*", "GPUParticles3D", true, false):
-		found.append(p as GPUParticles3D)
-	return found
 
 
 func _spawn_body(world: World, path: String, at: Vector3) -> Entity:

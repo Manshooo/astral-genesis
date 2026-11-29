@@ -375,14 +375,21 @@ func _check_appearance_overrides() -> void:
 		for file in DirAccess.get_files_at("res://assets/characters/%s" % dir_name):
 			if not (file.begins_with("SK_") and file.ends_with(".tscn")):
 				continue
-			var state := (load("res://assets/characters/%s/%s" % [dir_name, file]) as PackedScene).get_state()
+			var scene := load("res://assets/characters/%s/%s" % [dir_name, file]) as PackedScene
+			var state := scene.get_state()
+			var appearance := scene.instantiate()
 			var stale: Array[String] = []
 			for i in state.get_node_count():
 				# Свой узел (модификатор) сцена задаёт целиком; у узла из .glb разрешена только отрисовка.
 				if state.get_node_type(i) != &"":
 					continue
+				var path := state.get_node_path(i)
+				var is_mesh := appearance.get_node_or_null(path) is MeshInstance3D
 				for p in state.get_node_property_count(i):
 					var property := state.get_node_property_name(i, p)
-					if not ALLOWED_OVERRIDES.has(property):
-						stale.append("%s:%s" % [state.get_node_path(i), property])
+					var mesh_override := is_mesh and (property.begins_with("blend_shapes/")
+						or property.begins_with("surface_material_override/"))
+					if not ALLOWED_OVERRIDES.has(property) and not mesh_override:
+						stale.append("%s:%s" % [path, property])
+			appearance.free()
 			_check("%s: рэгдолл и точки крепления — из .glb, не переопределены" % file, stale.is_empty(), str(stale))

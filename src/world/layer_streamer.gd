@@ -312,7 +312,7 @@ func _spawn_room(node_data: RS_LevelNode, entity: Entity, plan: RS_LayerPlan) ->
 			push_error("LayerStreamer: у коробки '%s' нет кита стен" % node_data.room_scene_path)
 
 	# Враги ростера — детьми комнаты до add_entity: подхватит _register_room_children, снесёт despawn.
-	_spawn_roster_enemies(entity, node_data)
+	var enemy_spawns := _spawn_roster_enemies(entity, node_data)
 	# Находки эссенции на маркерах — до add_entity (LayerFinds.place_in_room).
 	LayerFinds.place_in_room(entity, node_data, graph.run_seed)
 	# Обстановка по сиду — до add_entity и навмеша: убранный стул не должен в него попасть (RoomDressing).
@@ -324,7 +324,7 @@ func _spawn_room(node_data: RS_LevelNode, entity: Entity, plan: RS_LayerPlan) ->
 	var spawned := SpawnedRoom.new()
 	spawned.node_id = node_data.id
 	spawned.entity = entity
-	spawned.children = _register_room_children(entity, node_data.id)
+	spawned.children = _register_room_children(entity, node_data.id, enemy_spawns)
 	# Слот — после регистрации, как всё, меняющее состав компонентов живой сущности (_bind_doors).
 	for node: Node3D in assembled:
 		var door := node as Node as Entity
@@ -350,7 +350,9 @@ func _drop_consumed_bodies(room_entity: Entity, node_id: StringName) -> void:
 
 
 ## Регистрирует вложенные сущности комнаты (add_entity(room) кладёт только её).
-func _register_room_children(room_entity: Entity, node_id: StringName) -> Array[Entity]:
+func _register_room_children(
+	room_entity: Entity, node_id: StringName, enemy_spawns: Dictionary[Entity, Marker3D],
+) -> Array[Entity]:
 	var children: Array[Entity] = []
 	# owned=false — иначе сущности из инстансов под-сцен не находятся.
 	for node in room_entity.find_children("*", "Entity", true, false):
@@ -371,6 +373,7 @@ func _register_room_children(room_entity: Entity, node_id: StringName) -> Array[
 			# Враг ростера несёт id маркера, O_EnemyDeath передаст его трупу: съеденный труп помечает id в сейве, маркер больше не разыгрывается.
 			origin = C_BodyOrigin.new()
 			origin.body_id = e.get_meta(ROSTER_ID_META)
+			_assign_patrol(e, enemy_spawns[e])
 		if origin != null:
 			e.add_component(origin)
 			RS_EntityVisuals.dress_actor(e, [graph.run_seed, origin.body_id])
@@ -378,10 +381,11 @@ func _register_room_children(room_entity: Entity, node_id: StringName) -> Array[
 
 
 ## Ставит врагов ростера на маркеры EnemySpawn*: кто встанет, решает RS_EnemyRoster.roll (слой, собранный заново, вернёт тех же). Маркер с съеденным трупом не разыгрывается.
-func _spawn_roster_enemies(room_entity: Entity, node_data: RS_LevelNode) -> void:
+func _spawn_roster_enemies(room_entity: Entity, node_data: RS_LevelNode) -> Dictionary[Entity, Marker3D]:
+	var spawns: Dictionary[Entity, Marker3D] = {}
 	var room_node := room_entity as Node as Node3D
 	if room_node == null:
-		return
+		return spawns
 	var roster := RS_EnemyRoster.current()
 	for node in room_entity.find_children("EnemySpawn*", "Marker3D", true, false):
 		var marker_id := StringName("%s/%s" % [node_data.id, room_entity.get_path_to(node)])
@@ -397,6 +401,21 @@ func _spawn_roster_enemies(room_entity: Entity, node_data: RS_LevelNode) -> void
 		room_entity.add_child(enemy)
 		# Позиция — от комнаты: она ещё не в дереве.
 		(enemy as Node as Node3D).transform = RS_EntityVisuals.transform_relative_to(node, room_entity)
+		spawns[enemy] = node as Marker3D
+	return spawns
+
+
+func _assign_patrol(enemy: Entity, spawn: Marker3D) -> void:
+	var ai := enemy.get_component(C_EnemyAI) as C_EnemyAI
+	if ai == null or not ai.patrol_enabled:
+		return
+	var points := PackedVector3Array()
+	for point in spawn.get_children():
+		if point is Marker3D and point.name.begins_with("Patrol"):
+			points.append((point as Marker3D).global_position)
+	if not points.is_empty():
+		points.append(spawn.global_position)
+		ai.patrol_points = points
 
 
 ## Стабильный id авторского тела: узел графа плюс путь внутри комнаты (один e_body.tscn стоит в разных комнатах).

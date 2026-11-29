@@ -4,3 +4,4 @@ extends Component
 ## НЕ C_PlayerInput: тот — маркер игрока, и с двумя такими сущностями execute_one() вернул бы врага вместо игрока.
 
 @export var move_direction := Vector3.ZERO
+var speed_scale := 1.0

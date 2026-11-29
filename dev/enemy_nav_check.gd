@@ -76,6 +76,7 @@ func _run() -> void:
 	await _check_view_cone()
 	await _check_ray_rate()
 	await _check_memory()
+	await _check_patrol()
 	await _check_path_around_obstacle()
 	await _check_door()
 	_check_template_covers_enemies()
@@ -134,8 +135,8 @@ func _put_player(at: Vector3) -> void:
 
 ## Свежий враг на полу в [param at], лицом к [param face_at]. Урон выключен: проверки
 ## ходьбы не должны зависеть от того, жив ли ещё игрок.
-func _spawn_enemy(at: Vector3, face_at: Vector3) -> E_Enemy:
-	var enemy := (load(ENEMY_SCENE) as PackedScene).instantiate() as E_Enemy
+func _spawn_enemy(at: Vector3, face_at: Vector3, path: String = ENEMY_SCENE) -> E_Enemy:
+	var enemy := (load(path) as PackedScene).instantiate() as E_Enemy
 	(enemy as Node as Node3D).position = Vector3(at.x, 0.05, at.z)
 	_world.add_entity(enemy)
 	var ai := enemy.get_component(C_EnemyAI) as C_EnemyAI
@@ -314,6 +315,53 @@ func _check_memory() -> void:
 # ---------------------------------------------------------------------------
 # Навигация
 # ---------------------------------------------------------------------------
+
+
+func _check_patrol() -> void:
+	var post := Vector3(-2.5, 0.05, 2.0)
+	var turn := Vector3(2.5, 0.05, 2.0)
+	var enemy := _spawn_enemy(post, turn, ENEMY_DIR + "e_enemy_soldier.tscn")
+	var node := enemy as Node as Node3D
+	var ai := _ai(enemy)
+	ai.patrol_points = PackedVector3Array([turn + Vector3.UP * 8.0, turn, post])
+	_player.remove_component(_player.get_component(C_Embodied))
+	await _physics(30)
+	_check("патруль ждёт навмеша", _flat(node.global_position, post) < 0.1, str(node.global_position))
+
+	_nav.bake(_world)
+	var guard := 0
+	while not _nav.is_ready() and guard < 600:
+		await _physics(1)
+		guard += 1
+	var max_z := -INF
+	for step in 70:
+		await _physics(10)
+		max_z = maxf(max_z, node.global_position.z)
+		if ai.patrol_index == 2:
+			break
+	_check("патруль пропустил точку на другом ярусе и обошёл стенку",
+		ai.patrol_index == 2 and max_z > 4.0, "точка %d, max z %.2f" % [ai.patrol_index, max_z])
+	var input := enemy.get_component(C_EnemyInput) as C_EnemyInput
+	_check("на патруле солдат замедляется", input.speed_scale < 1.0, str(input.speed_scale))
+
+	ai.linger_time = 0.1
+	ai.sight_left = 0.0
+	_put_player(node.global_position + Vector3.RIGHT)
+	_player.add_component(C_Embodied.new())
+	await _physics(5)
+	_check("при обнаружении патруль прерывается", ai.state == C_EnemyAI.State.CHASING, str(ai.state))
+	_check("в погоне действует полная скорость", is_equal_approx(input.speed_scale, 1.0), str(input.speed_scale))
+
+	_put_player(Vector3(25.0, 0.0, 25.0))
+	for step in 70:
+		await _physics(10)
+		if ai.state == C_EnemyAI.State.IDLE and _flat(node.global_position, post) < 1.0:
+			break
+	_check("после поиска солдат возвращается на пост по маршруту",
+		ai.state == C_EnemyAI.State.IDLE and _flat(node.global_position, post) < 1.0, str(node.global_position))
+	await _drop(enemy)
+	_nav.clear()
+	await _physics(2)
 
 
 ## Враг видит игрока над низкой стенкой и идёт на него. Без навмеша — по прямой, то

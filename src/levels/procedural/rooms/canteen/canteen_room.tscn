@@ -55,8 +55,20 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.4, 0, 0.6)
 [node name="EnemySpawn1" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0.1, 6.2)
 
+[node name="Patrol1" type="Marker3D" parent="EnemySpawn1"]
+position = Vector3(0, 0, -3.5)
+
+[node name="Patrol2" type="Marker3D" parent="EnemySpawn1"]
+position = Vector3(3, 0, 0)
+
 [node name="EnemySpawn2" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.1, -6.2)
+
+[node name="Patrol1" type="Marker3D" parent="EnemySpawn2"]
+position = Vector3(0, 0, 3.5)
+
+[node name="Patrol2" type="Marker3D" parent="EnemySpawn2"]
+position = Vector3(0, 0, 6.5)
 
 [node name="BodyQueue1" parent="." instance=ExtResource("body")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.6, 0, -4.3)

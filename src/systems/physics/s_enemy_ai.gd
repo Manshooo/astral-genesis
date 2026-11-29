@@ -40,9 +40,12 @@ func process(entities: Array[Entity], _components: Array, delta: float) -> void:
 			continue
 
 		ai.attack_cooldown_left = maxf(0.0, ai.attack_cooldown_left - delta)
+		inp.speed_scale = 1.0
 
 		if target_node == null:
-			_stand_down(ai, inp)
+			if ai.state != C_EnemyAI.State.IDLE:
+				_stand_down(ai)
+			_patrol(ai, node, inp, delta)
 			continue
 
 		var offset := target_node.global_position - node.global_position
@@ -64,14 +67,15 @@ func process(entities: Array[Entity], _components: Array, delta: float) -> void:
 			C_EnemyAI.State.SEARCHING:
 				_search(ai, node, inp, delta)
 			_:
-				inp.move_direction = Vector3.ZERO
+				_patrol(ai, node, inp, delta)
 
 
-func _stand_down(ai: C_EnemyAI, inp: C_EnemyInput) -> void:
+func _stand_down(ai: C_EnemyAI) -> void:
 	ai.state = C_EnemyAI.State.IDLE
 	ai.sees_target = false
+	ai.sight_left = 0.0
 	ai.path = PackedVector3Array()
-	inp.move_direction = Vector3.ZERO
+	ai.repath_left = 0.0
 
 
 # --- Обнаружение ---
@@ -134,6 +138,8 @@ func _update_state(
 	ai: C_EnemyAI, target_node: Node3D, fresh_check: bool, delta: float
 ) -> void:
 	if ai.sees_target:
+		if ai.state != C_EnemyAI.State.CHASING:
+			ai.repath_left = 0.0
 		ai.state = C_EnemyAI.State.CHASING
 		if fresh_check:
 			ai.last_seen_position = target_node.global_position
@@ -148,11 +154,25 @@ func _update_state(
 		C_EnemyAI.State.SEARCHING:
 			ai.search_left -= delta
 			if ai.search_left <= 0.0:
-				ai.state = C_EnemyAI.State.IDLE
-				ai.path = PackedVector3Array()
+				_stand_down(ai)
 
 
 # --- Движение ---
+
+
+func _patrol(ai: C_EnemyAI, node: Node3D, inp: C_EnemyInput, delta: float) -> void:
+	if ai.patrol_points.is_empty():
+		inp.move_direction = Vector3.ZERO
+		return
+	inp.speed_scale = ai.patrol_speed_scale
+	var goal := ai.patrol_points[ai.patrol_index]
+	if node.global_position.distance_to(goal) <= ai.waypoint_reach:
+		ai.patrol_index = (ai.patrol_index + 1) % ai.patrol_points.size()
+		goal = ai.patrol_points[ai.patrol_index]
+		if not ai.path.is_empty():
+			ai.repath_left = 0.0
+	if not _steer(ai, node, inp, goal, delta, true):
+		ai.patrol_index = (ai.patrol_index + 1) % ai.patrol_points.size()
 
 
 func _search(ai: C_EnemyAI, node: Node3D, inp: C_EnemyInput, delta: float) -> void:
@@ -168,10 +188,11 @@ func _search(ai: C_EnemyAI, node: Node3D, inp: C_EnemyInput, delta: float) -> vo
 	inp.move_direction = Vector3.ZERO
 
 
-## Шаг к goal: по точкам пути навмеша, без пути — по прямой.
+## false — карта готова, но патрульная точка недостижима.
 func _steer(
-	ai: C_EnemyAI, node: Node3D, inp: C_EnemyInput, goal: Vector3, delta: float
-) -> void:
+	ai: C_EnemyAI, node: Node3D, inp: C_EnemyInput, goal: Vector3, delta: float,
+	patrolling: bool = false,
+) -> bool:
 	ai.repath_left -= delta
 	if ai.repath_left <= 0.0:
 		ai.repath_left = ai.repath_interval
@@ -181,7 +202,16 @@ func _steer(
 			ai.path = PackedVector3Array()
 		else:
 			ai.path = NavigationServer3D.map_get_path(map, node.global_position, goal, true)
+			# Частичный путь может закончиться на другом этаже или по эту сторону преграды.
+			if patrolling and (ai.path.is_empty() or ai.path[-1].distance_to(goal) > ai.waypoint_reach):
+				ai.path = PackedVector3Array()
+				inp.move_direction = Vector3.ZERO
+				return false
 		ai.path_index = 1  # нулевая точка — сам враг
+
+	if patrolling and ai.path.is_empty():
+		inp.move_direction = Vector3.ZERO
+		return true
 
 	var aim := goal
 	if ai.path.size() > 1:
@@ -197,12 +227,13 @@ func _steer(
 	heading.y = 0.0
 	if heading.length_squared() < 0.0001:
 		inp.move_direction = Vector3.ZERO
-		return
+		return true
 	_face(ai, node, heading, delta)
 	# Ход — по пути, в базисе самой сущности (S_Walk), а не туда, куда враг уже смотрит.
 	inp.move_direction = (node.global_basis.inverse() * heading.normalized()).normalized()
 	if ai.opens_doors:
 		_open_door_ahead(node, heading)
+	return true
 
 
 ## Доворот рысканием к heading не быстрее turn_speed.
