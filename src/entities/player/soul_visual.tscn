@@ -1,0 +1,76 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/entities/player/soul_visual.gd" id="1_visual"]
+[ext_resource type="Shader" path="res://src/entities/player/soul_threads.gdshader" id="16_threads"]
+[ext_resource type="Shader" path="res://src/entities/player/soul_haze.gdshader" id="19_haze"]
+
+[sub_resource type="PlaneMesh" id="thread_strip"]
+size = Vector2(1, 1)
+subdivide_depth = 31
+
+[sub_resource type="ShaderMaterial" id="mat_haze"]
+render_priority = -1
+shader = ExtResource("19_haze")
+shader_parameter/field_radius = 0.72
+shader_parameter/ring_radius = 0.27
+shader_parameter/magnification = 0.64
+shader_parameter/ripple_strength = 0.075
+shader_parameter/energy_color = Color(1, 0.94, 0.79, 1)
+shader_parameter/energy_gain = 0.68
+shader_parameter/swirl_speed = 0.65
+
+[sub_resource type="SphereMesh" id="haze_sphere"]
+radius = 0.72
+height = 1.44
+radial_segments = 48
+rings = 24
+
+[sub_resource type="ShaderMaterial" id="mat_threads_bone"]
+resource_local_to_scene = true
+render_priority = 0
+shader = ExtResource("16_threads")
+shader_parameter/surface_root_radius = 0.30
+shader_parameter/root_fade = 0.30
+shader_parameter/flow = 0.0
+shader_parameter/core_radius = 0.21
+shader_parameter/reach = 0.5
+shader_parameter/winding = 2.8
+shader_parameter/spin = 0.45
+shader_parameter/wander = 0.16
+shader_parameter/drag = 0.9
+shader_parameter/flow_narrow = 0.45
+shader_parameter/width = 0.035
+shader_parameter/min_pixels = 1.6
+shader_parameter/color_root = Color(0.92, 0.82, 0.58, 1)
+shader_parameter/color_tip = Color(0.8, 0.45, 0.3, 1)
+shader_parameter/energy = 2.4
+shader_parameter/pulse_speed = 4.0
+shader_parameter/pulse_amount = 0.5
+shader_parameter/decay_cull = 0.75
+shader_parameter/decay_droop = 0.45
+shader_parameter/decay_fade = 0.45
+
+[sub_resource type="MultiMesh" id="mm_threads_bone"]
+transform_format = 1
+instance_count = 12
+buffer = PackedFloat32Array(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0)
+custom_aabb = AABB(-7, -7, -7, 14, 14, 14)
+mesh = SubResource("thread_strip")
+
+
+[node name="SoulCloud" type="Node3D"]
+top_level = true
+physics_interpolation_mode = 2
+script = ExtResource("1_visual")
+
+[node name="Haze" type="MeshInstance3D" parent="."]
+material_override = SubResource("mat_haze")
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("haze_sphere")
+
+[node name="Threads" type="MultiMeshInstance3D" parent="."]
+material_override = SubResource("mat_threads_bone")
+cast_shadow = 0
+gi_mode = 0
+multimesh = SubResource("mm_threads_bone")

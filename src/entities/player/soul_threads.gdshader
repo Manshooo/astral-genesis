@@ -5,8 +5,7 @@
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 
-// Размер массива следа; тот же у soul_threads.gd.
-const int PATH_SAMPLES = 32;
+#include "res://src/entities/player/soul_path.gdshaderinc"
 
 group_uniforms shape;
 // Радиус у ядра и вылет кончика в покое, м.
@@ -15,6 +14,8 @@ uniform float reach : hint_range(0.1, 1.5, 0.01) = 0.55;
 // Сколько радиан волокно навивает от корня до кончика и как быстро кружит.
 uniform float winding : hint_range(0.0, 8.0, 0.1) = 2.8;
 uniform float spin : hint_range(0.0, 2.0, 0.01) = 0.45;
+uniform float surface_root_radius : hint_range(0.0, 0.5, 0.01) = 0.0;
+uniform float root_angle = 0.0;
 // Блуждание кончика в стороны, м.
 uniform float wander : hint_range(0.0, 0.6, 0.01) = 0.16;
 // На ходу кончик отстаёт на эту долю следа, а пучок сужается к хвосту.
@@ -30,6 +31,7 @@ uniform vec3 color_tip : source_color = vec3(0.5, 0.48, 1.0);
 uniform float energy : hint_range(0.0, 8.0, 0.05) = 3.0;
 uniform float pulse_speed : hint_range(0.0, 10.0, 0.1) = 4.0;
 uniform float pulse_amount : hint_range(0.0, 1.0, 0.01) = 0.5;
+uniform float root_fade : hint_range(0.0, 0.8, 0.01) = 0.0;
 
 group_uniforms decay_look;
 // На исходе запаса: доля погасших волокон, провисание кончиков (м) и общее побледнение.
@@ -38,10 +40,6 @@ uniform float decay_droop : hint_range(0.0, 1.5, 0.01) = 0.45;
 uniform float decay_fade : hint_range(0.0, 1.0, 0.01) = 0.45;
 
 group_uniforms;
-// След души в мире: 0 — сейчас, последний — самый старый. Ставит soul_threads.gd.
-uniform vec3 path[PATH_SAMPLES];
-// 0 — душа стоит, 1 — летит.
-uniform float flow = 0.0;
 instance uniform float decay = 0.0;
 
 varying float v_along;
@@ -51,13 +49,6 @@ varying float v_thin;
 
 float hash(float n) {
 	return fract(sin(n * 127.1) * 43758.5453);
-}
-
-
-vec3 path_at(float age) {
-	float f = clamp(age, 0.0, 1.0) * float(PATH_SAMPLES - 1);
-	int i = min(int(f), PATH_SAMPLES - 2);
-	return mix(path[i], path[i + 1], f - float(i));
 }
 
 
@@ -79,6 +70,13 @@ vec3 thread_point(float id, float s, float t) {
 			cos(s * 3.4 + t * 0.45 + id * 3.0));
 	q *= mix(1.0, 1.0 - flow_narrow, flow * s);
 	q.y -= decay * decay_droop * s * s;
+	if (surface_root_radius > 0.0) {
+		float longitude = id * 2.399 + root_angle;
+		float latitude = h * 1.65 - 0.825;
+		vec3 anchor = surface_root_radius * vec3(cos(longitude) * cos(latitude),
+				sin(latitude), sin(longitude) * cos(latitude));
+		q = mix(anchor, q, smoothstep(0.0, 0.48, s));
+	}
 	return path_at(s * s * drag * (0.6 + 0.4 * h)) + q;
 }
 
@@ -86,8 +84,9 @@ vec3 thread_point(float id, float s, float t) {
 void vertex() {
 	float id = float(INSTANCE_ID);
 	float s = UV.y;
-	vec3 p = thread_point(id, s, TIME);
-	vec3 tangent = thread_point(id, s + 0.02, TIME) - p;
+	vec3 local_point = thread_point(id, s, TIME);
+	vec3 p = MODEL_MATRIX[3].xyz + local_point;
+	vec3 tangent = thread_point(id, s + 0.02, TIME) - local_point;
 	vec3 to_camera = CAMERA_POSITION_WORLD - p;
 	float distance_to_camera = length(to_camera);
 	// Лента лицом к камере: поперёк и касательной, и взгляда. Добавка — на случай,
@@ -113,8 +112,9 @@ void fragment() {
 	float pulse = 1.0 - pulse_amount
 			+ pulse_amount * pow(0.5 + 0.5 * sin(v_along * 14.0 - TIME * pulse_speed + v_id * 1.7), 3.0);
 	float fade = (1.0 - v_along) * (1.0 - v_along * 0.3);
+	float root_visibility = mix(1.0, smoothstep(0.04, max(root_fade, 0.05), v_along), step(0.01, root_fade));
 	// На исходе волокно рвётся на отрезки.
 	float torn = mix(1.0, smoothstep(0.35, 0.6, 0.5 + 0.5 * sin(v_along * 40.0 + v_id * 11.0 + TIME * 2.0)), decay * 0.7);
 	ALBEDO = mix(color_root, color_tip, v_along) * energy;
-	ALPHA = line * pulse * fade * live * torn * v_thin * (1.0 - decay_fade * decay);
+	ALPHA = line * pulse * fade * root_visibility * live * torn * v_thin * (1.0 - decay_fade * decay);
 }
