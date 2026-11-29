@@ -6,7 +6,7 @@
 [ext_resource type="Environment" path="res://dev/polygon/polygon_environment.tres" id="4_env"]
 [ext_resource type="Texture2D" uid="uid://djvcblk3uf11o" path="res://addons/kenney_textures/PNG/Dark/texture_04.png" id="5_grid"]
 [ext_resource type="Texture2D" uid="uid://b8rgx7qbl0bih" path="res://addons/kenney_textures/PNG/Light/texture_07.png" id="6_wall"]
-[ext_resource type="PackedScene" path="res://dev/polygon/stations/camera/camera_station.tscn" id="7_camera"]
+[ext_resource type="PackedScene" uid="uid://b74ckb4o73v65" path="res://dev/polygon/stations/camera/camera_station.tscn" id="7_camera"]
 
 [sub_resource type="StandardMaterial3D" id="Material_floor"]
 albedo_texture = ExtResource("5_grid")
