@@ -15,9 +15,11 @@ const WALKER_SCENE := "res://src/entities/body/e_body_walker.tscn"
 const CRAWLER_SCENE := "res://src/entities/body/e_body_crawler.tscn"
 const SCIENTIST_ENEMY := "res://src/entities/enemy/e_enemy_scientist.tscn"
 const SOLDIER_ENEMY := "res://src/entities/enemy/e_enemy_soldier.tscn"
+const ASSAULT_ENEMY := "res://src/entities/enemy/e_enemy_soldier_assault.tscn"
 const HOUND_ENEMY := "res://src/entities/enemy/e_enemy_hound.tscn"
 const SCIENTIST_BODY := "res://src/entities/body/e_body_scientist.tscn"
 const SOLDIER_BODY := "res://src/entities/body/e_body_soldier.tscn"
+const ASSAULT_BODY := "res://src/entities/body/e_body_soldier_assault.tscn"
 const HOUND_BODY := "res://src/entities/body/e_body_hound.tscn"
 
 ## Слои физики (project.godot [layer_names]).
@@ -224,8 +226,12 @@ func _run() -> void:
 	_check("нажатие съедено", not inp.attack_pressed, "")
 
 	# --- 10. Варианты врагов: свой труп, полное здоровье ------------------------
-	for case in [[SOLDIER_ENEMY, SOLDIER_BODY], [HOUND_ENEMY, HOUND_BODY]]:
+	var soldier_hp := 0.0
+	var soldier_body_hp := 0.0
+	for case in [[SOLDIER_ENEMY, SOLDIER_BODY], [ASSAULT_ENEMY, ASSAULT_BODY], [HOUND_ENEMY, HOUND_BODY]]:
 		var enemy := await _spawn_enemy(case[0], Vector3(12.0, 0.05, 12.0), false)
+		var enemy_hp := (enemy.get_component(C_Health) as C_Health).maximum
+		var enemy_look := enemy.get_node("Visual").scene_file_path
 		S_Health.deal_damage(enemy, 10000.0, null, &"test")
 		await _physics(2)
 		await get_tree().process_frame
@@ -236,6 +242,24 @@ func _run() -> void:
 			var h := made.get_component(C_Health) as C_Health
 			_check("  и оно с полным здоровьем", h != null and is_equal_approx(h.current, h.maximum), "")
 			_check("  и с ударом в наборе", made.has_component(C_Attack) or _scene_has_attack(case[1]), "")
+			if case[0] == SOLDIER_ENEMY:
+				soldier_hp = enemy_hp
+				soldier_body_hp = h.maximum
+			elif case[0] == ASSAULT_ENEMY:
+				_check("штурмовик и его тело крепче патрульного на четверть",
+					is_equal_approx(enemy_hp, soldier_hp * 1.25) and is_equal_approx(h.maximum, soldier_body_hp * 1.25), "")
+				var assault_look := "res://assets/characters/SK_soldier/SK_soldier_assault.tscn"
+				_check("обмундирование штурмовика сохраняется после гибели",
+					enemy_look == assault_look and made.get_node("Visual").scene_file_path == assault_look, "")
+				var expected_hp := h.maximum
+				made.add_component(C_SnatchTargeted.new())
+				await _capture(player)
+				var embodied := player.get_component(C_Embodied) as C_Embodied
+				var possessed_health := player.get_component(C_Health) as C_Health
+				_check("при захвате штурмовика переносятся его тело и запас здоровья",
+					embodied != null and embodied.body_scene_path == ASSAULT_BODY
+					and possessed_health != null and is_equal_approx(possessed_health.maximum, expected_hp), "")
+				continue
 			_world.remove_entity(made)
 
 	# --- 11. Комната ушла — труп ушёл из мира без битых ссылок ------------------

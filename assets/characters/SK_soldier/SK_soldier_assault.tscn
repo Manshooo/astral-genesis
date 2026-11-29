@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/characters/SK_soldier/SK_soldier.tscn" id="1_visual"]
+[ext_resource type="Material" path="res://assets/characters/SK_soldier/materials/MAT_soldier_urban.tres" id="2_urban"]
+
+[node name="SK_soldier_assault" instance=ExtResource("1_visual")]
+
+[node name="soldier" parent="scientist_skel/Skeleton3D"]
+blend_shapes/heavy = 1.0
+surface_material_override/0 = ExtResource("2_urban")
+
+[node name="soldier_gear_patrol" parent="scientist_skel/Skeleton3D"]
+visible = false
+
+[node name="soldier_gear_assault" parent="scientist_skel/Skeleton3D"]
+visible = true

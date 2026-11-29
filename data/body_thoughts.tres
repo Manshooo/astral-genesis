@@ -11,5 +11,6 @@ thoughts = Dictionary[String, PackedStringArray]({
 "res://src/entities/body/e_body_hound.tscn": PackedStringArray("THOUGHT_BODY_HOUND"),
 "res://src/entities/body/e_body_scientist.tscn": PackedStringArray("THOUGHT_BODY_SCIENTIST"),
 "res://src/entities/body/e_body_soldier.tscn": PackedStringArray("THOUGHT_BODY_SOLDIER"),
+"res://src/entities/body/e_body_soldier_assault.tscn": PackedStringArray("THOUGHT_BODY_SOLDIER"),
 "res://src/entities/body/e_body_walker.tscn": PackedStringArray("THOUGHT_BODY_WALKER")
 })

@@ -39,6 +39,7 @@ BODY_CRAWLER,Ползун,Crawler
 BODY_HOUND,Гончая,Hound
 BODY_SCIENTIST,Учёный,Scientist
 BODY_SOLDIER,Военный,Soldier
+BODY_SOLDIER_ASSAULT,Штурмовик,Assault Soldier
 BODY_L5,Существо дна,Deep creature
 THOUGHT_DEFAULT,"Чужая память шепчет одно: наверх.","A stranger's memory whispers one thing: up."
 THOUGHT_BODY_WALKER,Наверх. Выход на нулевом.,Up. The exit is on zero.
