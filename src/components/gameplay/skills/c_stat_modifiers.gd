@@ -9,6 +9,7 @@ extends Component
 ## Каталог статов — из него RS_StatModifier рисует выпадающий список (опечатка не доживает до рантайма).
 const CAPTURE_RANGE := &"capture_range"        ## C_BodySnatch.capture_range, м
 const CAPTURE_CHANCE := &"capture_chance"      ## C_BodySnatch.capture_success_chance, 0..1
+const BODY_TRANSFER_SPEED := &"body_transfer_speed"  ## Темп входа и выхода, база ×1
 const SOUL_LIFESPAN := &"soul_lifespan"        ## C_Lifespan.max_duration, с
 const BODY_DECAY := &"body_decay"              ## C_BodyDecay.maximum — объём кармана тела, с
 const BODY_HEALTH := &"body_health"            ## C_Health.maximum надетого тела
@@ -28,6 +29,7 @@ const BANK_SLOTS := &"bank_slots"              ## ячейки банка спо
 const ALL: Array[StringName] = [
 	CAPTURE_RANGE,
 	CAPTURE_CHANCE,
+	BODY_TRANSFER_SPEED,
 	SOUL_LIFESPAN,
 	BODY_DECAY,
 	BODY_HEALTH,

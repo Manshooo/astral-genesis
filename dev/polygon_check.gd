@@ -274,8 +274,7 @@ func _check_mat() -> void:
 	_check("второе тело поверх лежащего не кладётся", not mat.lay_body(), "")
 	var player := E_Player.find()
 	body.add_component(C_SnatchTargeted.new())
-	(player.get_component(C_BodySnatch) as C_BodySnatch).capture_requested = true
-	await _frames(3)
+	await _capture_on_polygon(player)
 	_check("захват в полигоне удаётся с первого раза", E_Player.is_embodied(), "")
 	await _frames(1)
 	_check("захваченное тело поглощено, и пульт кладёт новое", not is_instance_valid(body) and mat.lay_body(), "")
@@ -374,8 +373,7 @@ func _check_camera_station() -> void:
 
 	var body: E_Body = station.bodies.laid_bodies[0]
 	body.add_component(C_SnatchTargeted.new())
-	(player.get_component(C_BodySnatch) as C_BodySnatch).capture_requested = true
-	await _frames(3)
+	await _capture_on_polygon(player)
 	_check("на станции камеры захват hound удаётся", E_Player.is_embodied(), "")
 	await _stand(player, station, Vector3(12.6, 0.0, -8.0), west)
 	_check("во плоти маска плеча с permeable, камера упирается в решётку",
@@ -574,6 +572,16 @@ func _restore_skill_save() -> void:
 
 
 # --- Помощники -----------------------------------------------------------------------
+func _capture_on_polygon(player: E_Player) -> void:
+	var snatch := player.get_component(C_BodySnatch) as C_BodySnatch
+	snatch.capture_requested = true
+	await _frames(3)
+	for i in 120:
+		if snatch.phase == C_BodySnatch.Phase.IDLE:
+			return
+		await _frames(1)
+
+
 ## Кадры идут сами: полигон крутит ECS из своих _process/_physics_process, как main.gd.
 func _frames(count: int) -> void:
 	for i in count:

@@ -56,6 +56,8 @@ func _run(world: World) -> void:
 
 	var bs := soul.get_component(C_BodySnatch) as C_BodySnatch
 	bs.capture_success_chance = 1.0
+	bs.enter_seconds = 0.0
+	bs.exit_seconds = 0.0
 	bs.capture_requested = true
 	ECS.process(0.016, "physics")
 

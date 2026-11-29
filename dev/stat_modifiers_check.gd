@@ -144,6 +144,7 @@ func _run(world: World) -> void:
 	var pocket := (body.get_component(C_BodyDecay) as C_BodyDecay).maximum
 	body.add_component(C_SnatchTargeted.new())
 	bs.capture_success_chance = 1.0
+	bs.enter_seconds = 0.0
 	bs.capture_requested = true
 	ECS.process(0.016, "physics")
 

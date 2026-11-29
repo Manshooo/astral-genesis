@@ -22,6 +22,9 @@ func each(_event: Variant, entity: Entity, payload: Variant = null) -> void:
 	if body_scene == null or soul == null or soul.get_parent() == null:
 		return
 	var fx := FX_SCENE.instantiate() as SoulExitFx
+	var snatch := entity.get_component(C_BodySnatch) as C_BodySnatch
+	if not exit.get("voluntary", false) and snatch != null:
+		fx.forced_exit_seconds = snatch.phase_seconds(entity, C_BodySnatch.Phase.EXIT)
 	# Рядом с душой, а не под комнатой: эффект живёт пару секунд и снос комнаты ему не нужен.
 	soul.get_parent().add_child(fx)
 	fx.start(body_scene, exit.placement, exit.velocity, soul, exit.get("pose", {}), exit.get("look") as C_Look)

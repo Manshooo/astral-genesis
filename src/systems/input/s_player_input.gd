@@ -20,6 +20,10 @@ func _read_input(entities: Array[Entity], _components: Array, _delta: float) -> 
 
 	for entity in entities:
 		var inp := entity.get_component(C_PlayerInput) as C_PlayerInput
+		if C_BodySnatch.is_active(entity):
+			inp.move_direction = Vector3.ZERO
+			inp.sprint_held = false
+			continue
 		inp.move_direction = move_dir
 		inp.sprint_held = sprint
 

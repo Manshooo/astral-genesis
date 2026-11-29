@@ -91,6 +91,7 @@ func _check_capture() -> void:
 	body.add_component(C_SnatchTargeted.new())
 	var snatch := player.get_component(C_BodySnatch) as C_BodySnatch
 	snatch.capture_success_chance = 1.0
+	snatch.enter_seconds = 0.0
 	snatch.capture_requested = true
 	await _physics(2)
 	await get_tree().process_frame

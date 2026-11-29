@@ -63,7 +63,7 @@ func _lie_down() -> void:
 	for spring in find_children("*", "SpringBoneSimulator3D", true, false):
 		(spring as SpringBoneSimulator3D).active = false
 	var profile := C_Ragdoll.profile_of(self)
-	if not dying and profile != null:
+	if not dying and not has_exit_pose and profile != null:
 		# Лежащее с начала тело оседает из нейтральной позы, а не валится из позы покоя (T-поза) — дальше его ведёт S_Ragdoll.
 		for skeleton in find_children("*", "Skeleton3D", true, false):
 			profile.pose_skeleton(skeleton as Skeleton3D)

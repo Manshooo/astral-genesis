@@ -1,7 +1,7 @@
 extends "res://dev/check_harness.gd"
 ## Облик души (C_SoulCloud, S_SoulCloud) на настоящем e_player.tscn: вне тела
 ## марево и нити видны и идут за душой, вплотную к камере сгусток гаснет; во плоти гаснут все;
-## пересадка тело→тело и выход возвращают пустой слот меша, а не меш прошлого тела.
+## захват и выход проходят через фазу с нитями, пересадка и выход возвращают пустой слот меша.
 ##
 ## Ломается это тихо: облик, не погасший во плоти, остаётся поверх тела, а
 ## слот, запомнивший меш прошлого тела, после выхода оставляет душу в чужом теле.
@@ -54,6 +54,7 @@ func _run(world: World) -> void:
 	var root := player.get_node(cloud.root_path) as Node3D
 	var head := root.get_node("Haze") as MeshInstance3D
 	var trail := root.get_node("Threads") as MultiMeshInstance3D
+	var transfer := root.get_node("Transfer") as MeshInstance3D
 	var slot := RS_EntityVisuals.primary(player) as MeshInstance3D
 
 	# --- 1. Вне тела облик виден и идёт за душой -------------------------
@@ -109,19 +110,44 @@ func _run(world: World) -> void:
 		"%s → %s" % [low, faint])
 	life.current = soul_max
 
+	await _check_nearby_creatures(world, player, trail)
+
 	# --- 2. Во плоти облик гаснет весь ------------------------------------
 	var body := _spawn_body(world, BODY_SCENE, Vector3(7.0, 0.0, 0.0))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var bs := player.get_component(C_BodySnatch) as C_BodySnatch
 	bs.capture_success_chance = 1.0
+	var interrupted := body
 	bs.capture_requested = true
 	await _physics(1)
+	_check("вселение не забирает тело на первом тике", bs.phase == C_BodySnatch.Phase.ENTER
+		and not player.has_component(C_Embodied) and world.entities.has(interrupted))
+	world.remove_entity(interrupted)
+	await _physics(1)
+	_check("исчезнувшая цель отменяет переход", bs.phase == C_BodySnatch.Phase.IDLE
+		and not player.has_component(C_Embodied))
+
+	body = _spawn_body(world, BODY_SCENE, Vector3(7.0, 0.0, 0.0))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	bs.capture_requested = true
+	await _physics(1)
+	await _physics(ceili(bs.duration * Engine.physics_ticks_per_second * 0.38))
+	_tick(1)
+	var body_mesh_node := RS_EntityVisuals.primary(body) as MeshInstance3D
+	_check("на переходе есть ленты и свет на теле", transfer.mesh.get_surface_count() > 0
+		and body_mesh_node.material_overlay is ShaderMaterial and not trail.visible)
+	bs.capture_requested = true
+	bs.leave_requested = true
+	await _finish_transition(bs)
 	await get_tree().process_frame
 	_tick(1)
 	var body_mesh := E_Body.visual_of_scene(BODY_SCENE).mesh
 
 	_check("захват состоялся", player.has_component(C_Embodied), str(body))
+	_check("повторные запросы на переходе погашены",
+		bs.phase == C_BodySnatch.Phase.IDLE and not bs.capture_requested and not bs.leave_requested)
 	_check("во плоти сгусток погас", not root.visible, "")
 	_check("во плоти линза и нити скрыты", not trail.is_visible_in_tree() and not head.is_visible_in_tree(), "")
 	_check("меш тела надет на слот", slot.mesh == body_mesh, "%s вместо %s" % [slot.mesh, body_mesh])
@@ -132,6 +158,7 @@ func _run(world: World) -> void:
 	await get_tree().physics_frame
 	bs.capture_requested = true
 	await _physics(1)
+	await _finish_transition(bs)
 	await get_tree().process_frame
 	_tick(1)
 	_check("пересадка состоялась", player.has_component(C_Embodied) and slot.mesh != body_mesh, str(crawler))
@@ -141,7 +168,14 @@ func _run(world: World) -> void:
 	var push := Vector3(3.0, 0.0, 0.0)
 	(player.get_component(C_Velocity) as C_Velocity).velocity = push
 	var left_at := (player as Node as Node3D).global_position
-	O_ExpelFromBody.expel(player, true)
+	bs.leave_requested = true
+	await _physics(1)
+	_check("добровольный выход сначала собирает душу внутри тела",
+		bs.phase == C_BodySnatch.Phase.EXIT and player.has_component(C_Embodied))
+	await _physics(ceili(bs.duration * Engine.physics_ticks_per_second * 0.58))
+	_tick(1)
+	_check("до выхода вытягиваются нити", transfer.mesh.get_surface_count() > 0 and player.has_component(C_Embodied))
+	await _finish_transition(bs)
 	await get_tree().process_frame
 	_tick(1)
 	var soul_speed := (player.get_component(C_Velocity) as C_Velocity).velocity
@@ -156,7 +190,7 @@ func _run(world: World) -> void:
 		husk != null and not ECS.world.entities.has(husk as Node as Entity), "")
 	_check("брошенное тело ничего не задевает: ни луч захвата, ни игрока",
 		husk != null and _layers_of(husk) == 0, "слои %d" % (_layers_of(husk) if husk else -1))
-	_check("только вышедший сгусток рваный, а не сразу целый", _decay_of(head) > 0.5, "%.2f" % _decay_of(head))
+	_check("добровольно вышедший сгусток уже собран", cloud.unfold == 1.0)
 	_check("после выхода слот снова пуст, а не с мешем прошлого тела", slot.mesh == null, str(slot.mesh))
 	_check("после выхода сгусток снова виден", root.visible, "")
 	path = (trail.material_override as ShaderMaterial).get_shader_parameter(&"path") as PackedVector3Array
@@ -171,13 +205,11 @@ func _run(world: World) -> void:
 	_check("брошенное тело ушло по инерции в сторону хода души", drift.dot(push.normalized()) > 0.3,
 		"сдвиг %s при скорости %s" % [drift, push])
 	await get_tree().create_timer(fx.evaporate_seconds * 0.5).timeout
-	var burning := _burning_meshes(husk, fx.burn_material)
-	_check("брошенное тело сгорает, а не просто бледнеет",
-		burning > 0 and burning == husk.find_children("*", "MeshInstance3D", true, false).size(),
-		"%d мешей в материале сгорания" % burning)
+	var decaying := _decaying_meshes(husk, fx.decay_material)
+	_check("на видимых мешах оболочки включён шейдер распада", decaying > 0, "%d мешей" % decaying)
 	var mesh := husk.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	var burn := float(mesh.get_instance_shader_parameter(&"burn")) if mesh.get_instance_shader_parameter(&"burn") != null else -1.0
-	_check("сгорание идёт, а не стоит на месте", 0.0 < burn and burn < 1.0, "%.2f" % burn)
+	var decay := float(mesh.get_instance_shader_parameter(&"decay_progress"))
+	_check("распад идёт", 0.0 < decay and decay < 1.0, "%.2f" % decay)
 	_tick(int(ceil(cloud.unfold_seconds / TICK)) + 1)
 	_check("сгусток развернулся и снова по запасу", _decay_of(head) == 0.0, "%.2f" % _decay_of(head))
 	await get_tree().create_timer(fx.fall_seconds + fx.evaporate_seconds + fx.linger_seconds).timeout
@@ -200,6 +232,90 @@ func _run(world: World) -> void:
 	_check("брошенное тело встаёт в позу, в которой его застал выход, а не в позу покоя",
 		got.is_equal_approx(bent.basis.get_rotation_quaternion()), "%s вместо %s" % [got, bent.basis.get_rotation_quaternion()])
 	pose_fx.queue_free()
+
+	await _check_rigged_exit_pose(player)
+	_check_speed_skill(player, bs)
+
+
+func _check_rigged_exit_pose(player: E_Player) -> void:
+	var scene := preload("res://src/entities/body/e_body_scientist.tscn")
+	var body := scene.instantiate() as E_Body
+	var skeleton := body.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var id := skeleton.get_bone_count() - 1
+	var bone := skeleton.get_bone_name(id)
+	var pose := {bone: Transform3D(Basis(Vector3.RIGHT, 0.6), skeleton.get_bone_pose_position(id))}
+	body.free()
+	var fx := O_SoulExit.FX_SCENE.instantiate() as SoulExitFx
+	(player as Node).get_parent().add_child(fx)
+	fx.start(scene, Transform3D(Basis.IDENTITY, Vector3(0, 0, 15)), Vector3.ZERO, player as Node as Node3D, pose)
+	var worn := fx._husk.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
+	var got := worn.get_bone_pose_rotation(worn.find_bone(bone))
+	_check("профиль рэгдолла не затёр позу выхода", got.is_equal_approx(Quaternion(Vector3.RIGHT, 0.6)))
+	fx.queue_free()
+	await get_tree().process_frame
+
+
+func _finish_transition(snatch: C_BodySnatch) -> void:
+	await _physics(ceili(snatch.duration * Engine.physics_ticks_per_second) + 1)
+
+
+func _check_speed_skill(player: Entity, snatch: C_BodySnatch) -> void:
+	var tree := load("res://data/skill_tree.tres") as RS_SkillTree
+	var skill := tree.get_definition(C_StatModifiers.BODY_TRANSFER_SPEED)
+	_check("навык скорости есть в дереве", skill != null)
+	if skill == null:
+		return
+	var flat := {}
+	var mult := {}
+	RS_StatModifier.fold(skill.modifiers, skill.max_rank, flat, mult)
+	var modifiers := player.get_component(C_StatModifiers) as C_StatModifiers
+	modifiers.set_source(&"transfer_check", flat, mult)
+	for phase in [C_BodySnatch.Phase.ENTER, C_BodySnatch.Phase.EXIT]:
+		snatch.begin(player, phase)
+		var base := snatch.enter_seconds if phase == C_BodySnatch.Phase.ENTER else snatch.exit_seconds
+		_check("навык ускоряет фазу %s" % phase, snatch.duration > 0.0 and snatch.duration < base)
+		snatch.clear_transition()
+	modifiers.clear_source(&"transfer_check")
+
+
+func _check_nearby_creatures(world: World, player: E_Player, trail: MultiMeshInstance3D) -> void:
+	var rig := player as Node as Node3D
+	var start := rig.global_position
+	var corpse := (load(BODY_SCENE) as PackedScene).instantiate() as E_Body
+	var enemy := preload("res://src/entities/enemy/e_enemy_hound.tscn").instantiate() as E_Enemy
+	var distant := (load(BODY_SCENE) as PackedScene).instantiate() as E_Body
+	var actors: Array[Entity] = [corpse, enemy, distant]
+	var offsets := [Vector3(-1.35, -0.85, 0.0), Vector3(1.72, -1.23, 0.0), Vector3(0.0, -0.85, 3.0)]
+	for i in actors.size():
+		var node := actors[i] as Node as Node3D
+		node.position = start + (offsets[i] as Vector3)
+		world.add_entity(actors[i])
+	await get_tree().physics_frame
+	_tick(30)
+	var pulls := _thread_pulls(trail)
+	_check("нити тянутся к живому существу и трупу одновременно",
+		pulls.any(func(p: Vector4) -> bool: return p.x > 0.8 and p.w > 0.35)
+		and pulls.any(func(p: Vector4) -> bool: return p.x < -0.8 and p.w > 0.35))
+	_check("тело в трёх метрах не притягивает нити",
+		not pulls.any(func(p: Vector4) -> bool: return p.z > 0.5 and p.w > 0.0))
+
+	rig.global_position = start + Vector3(0.0, 0.0, -4.0)
+	rig.reset_physics_interpolation()
+	_tick(1)
+	_check("после пролёта натяжение уходит плавно",
+		_thread_pulls(trail).any(func(p: Vector4) -> bool: return p.w > 0.0))
+	_tick(30)
+	_check("вдали нити возвращаются к свободному следу",
+		not _thread_pulls(trail).any(func(p: Vector4) -> bool: return p.w > 0.0))
+	for actor in actors:
+		world.remove_entity(actor)
+	rig.global_position = start
+	rig.reset_physics_interpolation()
+	await get_tree().process_frame
+
+
+func _thread_pulls(trail: MultiMeshInstance3D) -> Array:
+	return Array((trail.material_override as ShaderMaterial).get_shader_parameter(&"attraction") as PackedVector4Array)
 
 
 ## Распад, отданный облику; −1 — не отдан вовсе (параметр экземпляра не выставлен).
@@ -224,15 +340,14 @@ func _layers_of(husk: Node) -> int:
 	return total
 
 
-## Сколько мешей тела носят на всех поверхностях материал с шейдером сгорания.
-func _burning_meshes(husk: Node, burn: ShaderMaterial) -> int:
+func _decaying_meshes(husk: Node, material: ShaderMaterial) -> int:
 	var count := 0
 	for node in husk.find_children("*", "MeshInstance3D", true, false):
 		var mesh := node as MeshInstance3D
 		var all := mesh.mesh != null and mesh.mesh.get_surface_count() > 0
 		for surface in (mesh.mesh.get_surface_count() if mesh.mesh else 0):
 			var active := mesh.get_active_material(surface) as ShaderMaterial
-			all = all and active != null and active.shader == burn.shader
+			all = all and active != null and active.shader == material.shader
 		if all:
 			count += 1
 	return count

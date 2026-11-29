@@ -9,6 +9,8 @@ func process(entities: Array[Entity], _components: Array, _delta: float) -> void
 	if entities.is_empty():
 		return
 	if Input.is_action_just_pressed("interact"):
+		if C_BodySnatch.is_active(E_Player.find()):
+			return
 		var target = entities[0]
 		var inter := target.get_component(C_Interactable) as C_Interactable
 		# Механизм требует тела, а БФЖ бестелесен — нажатие не проходит; почему подсвечен, игрок читает в подсказке («Нужно тело»).

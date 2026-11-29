@@ -149,6 +149,8 @@ func _check_worn(world: World) -> void:
 
 	await _capture(world, player, HOUND_BODY, Vector3(6, 0, 0))
 	await get_tree().process_frame
+	_check("поза выхода снята со скелета надетого облика",
+		not O_ExpelFromBody._worn_pose(player).is_empty(), "")
 	O_ExpelFromBody.expel(player, true)
 	await get_tree().process_frame
 	_check("выход снимает облик", player.get_node_or_null(NodePath(O_BodyVisual.WORN_NODE)) == null, "")
@@ -177,6 +179,7 @@ func _capture(world: World, player: E_Player, scene: String, at: Vector3) -> voi
 	body.add_component(C_SnatchTargeted.new())
 	var bs := player.get_component(C_BodySnatch) as C_BodySnatch
 	bs.capture_success_chance = 1.0
+	bs.enter_seconds = 0.0
 	bs.capture_requested = true
 	await _physics(1)
 

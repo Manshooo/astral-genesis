@@ -63,6 +63,7 @@ func _check_capture(world: World) -> void:
 
 	# --- 2. Удавшийся — ровно один удар захвата ----------------------------
 	bs.capture_success_chance = 1.0
+	bs.enter_seconds = 0.0
 	bs.capture_requested = true
 	_requests.clear()
 	ECS.process(0.016, "physics")

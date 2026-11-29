@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/entities/player/soul_transfer_fx.gd" id="1_transfer"]
+[ext_resource type="Shader" path="res://src/entities/player/soul_transfer_thread.gdshader" id="2_ribbon"]
+
+[sub_resource type="ImmediateMesh" id="transfer_ribbon"]
+resource_local_to_scene = true
+
+[sub_resource type="ShaderMaterial" id="mat_transfer"]
+shader = ExtResource("2_ribbon")
+
+[node name="Transfer" type="MeshInstance3D"]
+top_level = true
+cast_shadow = 0
+gi_mode = 0
+mesh = SubResource("transfer_ribbon")
+material_override = SubResource("mat_transfer")
+script = ExtResource("1_transfer")

@@ -1,10 +1,15 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/entities/player/soul_exit_fx.gd" id="1_fx"]
-[ext_resource type="Material" path="res://assets/materials/MAT_soul_smoke_trail.tres" id="2_smoke"]
-[ext_resource type="Material" path="res://assets/materials/MAT_body_burn.tres" id="3_burn"]
+[ext_resource type="Shader" path="res://src/entities/player/soul_decay_particles.gdshader" id="2_particles"]
+[ext_resource type="Material" path="res://assets/materials/MAT_body_decay.tres" id="3_decay"]
+[ext_resource type="PackedScene" path="res://src/entities/player/soul_transfer_fx.tscn" id="4_transfer"]
+
+[sub_resource type="ShaderMaterial" id="Material_particles"]
+shader = ExtResource("2_particles")
 
 [sub_resource type="QuadMesh" id="QuadMesh_card"]
+size = Vector2(0.32, 0.48)
 
 [sub_resource type="Curve" id="Curve_scale"]
 _data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(0.25, 1), 0.0, 0.0, 0, 0, Vector2(1, 0.6), 0.0, 0.0, 0, 0]
@@ -21,6 +26,7 @@ colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.65, 1, 1, 1, 0)
 gradient = SubResource("Gradient_fade")
 
 [sub_resource type="ParticleProcessMaterial" id="Process_burst"]
+resource_local_to_scene = true
 emission_shape = 1
 emission_sphere_radius = 0.35
 direction = Vector3(0, 1, 0)
@@ -34,8 +40,8 @@ angle_min = -180.0
 angle_max = 180.0
 angular_velocity_min = -30.0
 angular_velocity_max = 30.0
-scale_min = 0.5
-scale_max = 1.0
+scale_min = 0.24
+scale_max = 0.66
 scale_curve = SubResource("CurveTexture_scale")
 color_ramp = SubResource("GradientTexture_fade")
 turbulence_enabled = true
@@ -69,7 +75,7 @@ turbulence_influence_max = 0.05
 [node name="SoulExitFx" type="Node3D"]
 physics_interpolation_mode = 2
 script = ExtResource("1_fx")
-burn_material = ExtResource("3_burn")
+decay_material = ExtResource("3_decay")
 
 [node name="Burst" type="GPUParticles3D" parent="."]
 unique_name_in_owner = true
@@ -77,10 +83,10 @@ top_level = true
 layers = 4
 cast_shadow = 0
 gi_mode = 0
-material_override = ExtResource("2_smoke")
+material_override = SubResource("Material_particles")
 emitting = false
-amount = 40
-lifetime = 1.8
+amount = 24
+lifetime = 0.9
 one_shot = true
 explosiveness = 0.9
 local_coords = false
@@ -94,7 +100,7 @@ top_level = true
 layers = 4
 cast_shadow = 0
 gi_mode = 0
-material_override = ExtResource("2_smoke")
+material_override = SubResource("Material_particles")
 emitting = false
 amount = 90
 lifetime = 2.2
@@ -110,3 +116,5 @@ cull_mask = 4
 strength = 14.0
 attenuation = 0.2
 radius = 10.0
+
+[node name="Transfer" parent="." instance=ExtResource("4_transfer")]

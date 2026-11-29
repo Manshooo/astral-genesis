@@ -57,9 +57,13 @@ func go_to(index: int) -> String:
 	var all := stations()
 	var station := all[index]
 	var spawn := station.get_node("Spawn") as Node3D
-	var player := E_Player.find() as Node as Node3D
+	var soul := E_Player.find()
+	var player := soul as Node as Node3D
 	if player == null:
 		return "игрока нет"
+	var snatch := soul.get_component(C_BodySnatch) as C_BodySnatch
+	if snatch != null:
+		snatch.clear_transition()
 	player.global_position = spawn.global_position + PlayerPlacement.lift(player)
 	player.global_rotation = Vector3(0.0, spawn.global_rotation.y, 0.0)
 	# Перенос — телепорт: с интерполяцией физики риг иначе проехал бы через полигон за один тик.
