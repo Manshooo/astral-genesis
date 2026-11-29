@@ -4,15 +4,11 @@
 
 .DESCRIPTION
     Оборачивает dev-сценарии в консистентный CI-подобный запуск: любой
-    dev/*_check.tscn (body_traits_check, stat_modifiers_check, …)
+    dev/*_check.tscn (abilities_check, stat_modifiers_check, …)
     подхватывается АВТОМАТИЧЕСКИ — он сам печатает ok/FAIL по каждому ассерту и
     выходит нужным кодом (см. SKILL.md, §«Как писать проверку»). Ничего
     регистрировать вручную не нужно — новый файл с этим суффиксом подхватится сам
     при следующем прогоне.
-
-    Особых случаев нет. Последним был dev/gen_verifier.tscn, чей вывод раннер
-    разбирал регулярками и два числа из четырёх только печатал; его инварианты
-    переехали ассертами в corridor_graph_check.
 
     Прогон не подменяет ручной плейтест — см. SKILL.md, раздел
     «Чек-лист ручного плейтеста».
@@ -26,7 +22,6 @@
 .PARAMETER Check
     Какую проверку прогнать: "All" (по умолчанию, всё), "Smoke" (короткий
     набор CI) либо имя файла любого dev/*_check.tscn без расширения.
-    "Body" остаётся алиасом "body_traits_check" для обратной совместимости.
 
 .PARAMETER ListChecks
     Только напечатать, какие dev/*_check.tscn найдены, и выйти — без запуска
@@ -41,7 +36,7 @@
     Прогоняет все найденные dev/*_check.tscn известным Godot.
 
 .EXAMPLE
-    ./dev/run_checks.ps1 -Check body_traits_check -GodotPath "D:\Godot\Godot_v4.7.2-stable_win64_console.exe"
+    ./dev/run_checks.ps1 -Check abilities_check -GodotPath "D:\Godot\Godot_v4.7.2-stable_win64_console.exe"
 
 .EXAMPLE
     ./dev/run_checks.ps1 -ListChecks
@@ -154,36 +149,22 @@ function Run-GenericCheck([string]$Name) {
 
 $genericChecks = Get-GenericChecks
 
-# "Body" — алиас "body_traits_check" для обратной совместимости с тем, как
-# параметр назывался до автообнаружения (см. SKILL.md, старые примеры).
-$resolvedCheck = $Check
-if ($resolvedCheck -eq "Body") { $resolvedCheck = "body_traits_check" }
-
-if ($resolvedCheck -eq "All") {
+if ($Check -eq "All") {
     $checksToRun = $genericChecks
-} elseif ($resolvedCheck -eq "Smoke") {
+} elseif ($Check -eq "Smoke") {
     $checksToRun = @(
         "abilities_check"
-        "body_form_check"
-        "body_traits_check"
         "byprod_check"
-        "combat_check"
-        "corridor_spawn_check"
         "enemy_ai_check"
-        "menu_scene_check"
-        "movement_check"
-        "room_shell_check"
-        "run_entry_check"
-        "settings_menu_check"
+        "stat_modifiers_check"
         "system_order_check"
-        "version_label_check"
     )
     $missing = @($checksToRun | Where-Object { $_ -notin $genericChecks })
     if ($missing.Count -gt 0) {
         throw "Не найдены сценарии набора Smoke: $($missing -join ', ')"
     }
-} elseif ($genericChecks -contains $resolvedCheck) {
-    $checksToRun = @($resolvedCheck)
+} elseif ($genericChecks -contains $Check) {
+    $checksToRun = @($Check)
 } else {
     Write-Host "Неизвестное значение -Check: '$Check'." -ForegroundColor Red
     Write-Host "Доступно: All, Smoke, $([string]::Join(', ', $genericChecks))"
