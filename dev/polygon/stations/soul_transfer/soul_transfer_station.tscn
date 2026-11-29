@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://dev/polygon/stations/soul_transfer/soul_transfer_station.gd" id="1_station"]
+
+[sub_resource type="StandardMaterial3D" id="Material_backdrop"]
+albedo_color = Color(0.105, 0.12, 0.135, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="Mesh_backdrop"]
+material = SubResource("Material_backdrop")
+size = Vector3(9.1, 3.3, 0.22)
+
+[node name="SoulTransfer" type="Node3D"]
+script = ExtResource("1_station")
+
+[node name="Spawn" type="Marker3D" parent="."]
+position = Vector3(0, 0, 5.2)
+
+[node name="Approach" type="Node3D" parent="."]
+
+[node name="Human" type="Marker3D" parent="Approach"]
+position = Vector3(-0.95, 0.03, 2.2)
+
+[node name="Hound" type="Marker3D" parent="Approach"]
+position = Vector3(1.1, 0.03, 1.7)
+
+[node name="Comparison" type="Node3D" parent="."]
+
+[node name="Backdrop" type="MeshInstance3D" parent="."]
+position = Vector3(0, 1.65, -3.25)
+mesh = SubResource("Mesh_backdrop")
+
+[node name="Filaments" type="Marker3D" parent="Comparison"]
+position = Vector3(-2.15, 0.03, -1.4)
+
+[node name="Title" type="Label3D" parent="Comparison/Filaments"]
+position = Vector3(0, 2.15, 0)
+pixel_size = 0.009
+outline_size = 8
+text = "Волокна"
+font_size = 28
+
+[node name="Convergence" type="Marker3D" parent="Comparison/Filaments"]
+position = Vector3(0.45, 1.2, 0.4)
+
+[node name="Fracture" type="Marker3D" parent="Comparison"]
+position = Vector3(0, 0.03, -1.4)
+
+[node name="Title" type="Label3D" parent="Comparison/Fracture"]
+position = Vector3(0, 2.15, 0)
+pixel_size = 0.009
+outline_size = 8
+text = "Излом"
+font_size = 28
+
+[node name="Convergence" type="Marker3D" parent="Comparison/Fracture"]
+position = Vector3(0.45, 1.2, 0.4)
+
+[node name="Ash" type="Marker3D" parent="Comparison"]
+position = Vector3(2.15, 0.03, -1.4)
+
+[node name="Title" type="Label3D" parent="Comparison/Ash"]
+position = Vector3(0, 2.15, 0)
+pixel_size = 0.009
+outline_size = 8
+text = "Оседание"
+font_size = 28
+
+[node name="Convergence" type="Marker3D" parent="Comparison/Ash"]
+position = Vector3(0.45, 1.2, 0.4)

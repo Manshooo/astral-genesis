@@ -1,11 +1,12 @@
-// Облик БФЖ «Нити» для витрины: тела нет, пучок светящихся волокон вьётся вокруг
-// ядра и вытягивается по следу души. Каждое волокно — лента-полоска экземпляра
-// MultiMesh; всю её кривую считает вершинный шейдер по номеру экземпляра, так что
-// CPU отдаёт только след (`path`) и долю хода (`flow`). [[Облик БФЖ]].
+// Свободные нити души вьются вокруг ядра, тянутся по следу и изгибаются к существам.
+// [[Захват тела#Облик души вне тела]]
 shader_type spatial;
 render_mode unshaded, blend_add, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
 
 #include "res://src/entities/player/soul_path.gdshaderinc"
+
+const int THREAD_COUNT = 12;
+uniform vec4 attraction[THREAD_COUNT];
 
 group_uniforms shape;
 // Радиус у ядра и вылет кончика в покое, м.
@@ -26,8 +27,10 @@ uniform float width : hint_range(0.002, 0.1, 0.001) = 0.045;
 uniform float min_pixels : hint_range(0.5, 4.0, 0.1) = 1.6;
 
 group_uniforms look;
-uniform vec3 color_root : source_color = vec3(0.25, 0.78, 0.95);
-uniform vec3 color_tip : source_color = vec3(0.5, 0.48, 1.0);
+#include "soul_palette.gdshaderinc"
+
+uniform vec3 color_root : source_color = SOUL_THREAD;
+uniform vec3 color_tip : source_color = SOUL_EMBER;
 uniform float energy : hint_range(0.0, 8.0, 0.05) = 3.0;
 uniform float pulse_speed : hint_range(0.0, 10.0, 0.1) = 4.0;
 uniform float pulse_amount : hint_range(0.0, 1.0, 0.01) = 0.5;
@@ -45,6 +48,8 @@ instance uniform float decay = 0.0;
 varying float v_along;
 varying float v_id;
 varying float v_thin;
+varying flat float v_presence;
+varying flat float v_pull;
 
 
 float hash(float n) {
@@ -52,7 +57,7 @@ float hash(float n) {
 }
 
 
-vec3 thread_point(float id, float s, float t) {
+vec3 thread_point(float id, float s, float t, vec4 pull, float presence) {
 	float h = hash(id + 1.3);
 	float g = hash(id + 5.9);
 	// У каждого волокна своя плоскость витка — пучок объёмный, а не диск.
@@ -62,7 +67,7 @@ vec3 thread_point(float id, float s, float t) {
 	float dir = h > 0.5 ? 1.0 : -1.0;
 	// На ходу витки распускаются: волокно тянется вдоль следа, а не кружит.
 	float ang = id * 2.399 + dir * (s * winding * mix(1.0, 0.35, flow) * (0.5 + 0.9 * h) + t * spin * (0.6 + 0.8 * g));
-	float rad = (core_radius + reach * s) * (1.0 + 0.2 * sin(t * 0.7 + id));
+	float rad = (core_radius + reach * s * mix(0.45, 1.0, presence)) * (1.0 + 0.2 * sin(t * 0.7 + id));
 	vec3 q = rad * (cos(ang) * u + (0.5 + 0.5 * g) * sin(ang) * v);
 	q += wander * s * vec3(
 			sin(s * 3.1 + t * 0.6 + id * 7.0),
@@ -77,16 +82,22 @@ vec3 thread_point(float id, float s, float t) {
 				sin(latitude), sin(longitude) * cos(latitude));
 		q = mix(anchor, q, smoothstep(0.0, 0.48, s));
 	}
-	return path_at(s * s * drag * (0.6 + 0.4 * h)) + q;
+	vec3 drift = path_at(s * s * drag * (0.6 + 0.4 * h)) + q;
+	vec3 toward = pull.xyz * s + q * sin(s * PI) * 0.58;
+	return mix(drift, toward, pull.w * smoothstep(0.10, 0.90, s));
 }
 
 
 void vertex() {
 	float id = float(INSTANCE_ID);
 	float s = UV.y;
-	vec3 local_point = thread_point(id, s, TIME);
+	vec4 pull = attraction[INSTANCE_ID % THREAD_COUNT];
+	v_pull = pull.w;
+	float phase = fract(TIME * mix(0.18, 0.42, hash(id + 74.2)) + hash(id + 23.4));
+	v_presence = smoothstep(0.03, 0.22, phase) * (1.0 - smoothstep(0.62, 0.87, phase));
+	vec3 local_point = thread_point(id, s, TIME, pull, v_presence);
 	vec3 p = MODEL_MATRIX[3].xyz + local_point;
-	vec3 tangent = thread_point(id, s + 0.02, TIME) - local_point;
+	vec3 tangent = thread_point(id, s + 0.02, TIME, pull, v_presence) - local_point;
 	vec3 to_camera = CAMERA_POSITION_WORLD - p;
 	float distance_to_camera = length(to_camera);
 	// Лента лицом к камере: поперёк и касательной, и взгляда. Добавка — на случай,
@@ -112,9 +123,10 @@ void fragment() {
 	float pulse = 1.0 - pulse_amount
 			+ pulse_amount * pow(0.5 + 0.5 * sin(v_along * 14.0 - TIME * pulse_speed + v_id * 1.7), 3.0);
 	float fade = (1.0 - v_along) * (1.0 - v_along * 0.3);
+	fade = mix(fade, 1.0 - smoothstep(0.73, 1.0, v_along), v_pull * 0.68);
 	float root_visibility = mix(1.0, smoothstep(0.04, max(root_fade, 0.05), v_along), step(0.01, root_fade));
 	// На исходе волокно рвётся на отрезки.
 	float torn = mix(1.0, smoothstep(0.35, 0.6, 0.5 + 0.5 * sin(v_along * 40.0 + v_id * 11.0 + TIME * 2.0)), decay * 0.7);
 	ALBEDO = mix(color_root, color_tip, v_along) * energy;
-	ALPHA = line * pulse * fade * root_visibility * live * torn * v_thin * (1.0 - decay_fade * decay);
+	ALPHA = line * pulse * fade * root_visibility * live * torn * v_thin * v_presence * (1.0 - decay_fade * decay);
 }

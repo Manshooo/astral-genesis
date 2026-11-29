@@ -87,6 +87,7 @@ func _run(world: World) -> void:
 	await get_tree().physics_frame
 	var bs := player.get_component(C_BodySnatch) as C_BodySnatch
 	bs.capture_success_chance = 1.0
+	bs.enter_seconds = 0.0
 	bs.capture_requested = true
 	await _physics(1)
 	await get_tree().process_frame
@@ -287,7 +288,7 @@ func _check_layers(world: World, player: E_Player, enemy: E_Enemy) -> void:
 	# Луч захвата идёт от глаз к точке под прицелом (AimRay); точку ставим на ту же прямую, вдоль которой стоят враг и тело.
 	(player.get_component(C_ThirdPersonCamera) as C_ThirdPersonCamera).aim_point = cam.global_position + forward * 10.0
 	var detector := S_SnatchTargetDetector.new()
-	var seen: Entity = detector._raycast_body(player, 5.0)
+	var seen := detector._raycast_body(player, 5.0).get("entity") as Entity
 	detector.free()
 	_check(
 		"тело за спиной врага остаётся в прицеле захвата — луч проходит врага насквозь",

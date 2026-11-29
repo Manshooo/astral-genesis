@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://src/entities/player/soul_visual.gd" id="1_visual"]
 [ext_resource type="Shader" path="res://src/entities/player/soul_threads.gdshader" id="16_threads"]
 [ext_resource type="Shader" path="res://src/entities/player/soul_haze.gdshader" id="19_haze"]
+[ext_resource type="PackedScene" path="res://src/entities/player/soul_transfer_fx.tscn" id="20_transfer"]
 
 [sub_resource type="PlaneMesh" id="thread_strip"]
 size = Vector2(1, 1)
@@ -15,7 +16,6 @@ shader_parameter/field_radius = 0.72
 shader_parameter/ring_radius = 0.27
 shader_parameter/magnification = 0.64
 shader_parameter/ripple_strength = 0.075
-shader_parameter/energy_color = Color(1, 0.94, 0.79, 1)
 shader_parameter/energy_gain = 0.68
 shader_parameter/swirl_speed = 0.65
 
@@ -33,7 +33,7 @@ shader_parameter/surface_root_radius = 0.30
 shader_parameter/root_fade = 0.30
 shader_parameter/flow = 0.0
 shader_parameter/core_radius = 0.21
-shader_parameter/reach = 0.5
+shader_parameter/reach = 0.62
 shader_parameter/winding = 2.8
 shader_parameter/spin = 0.45
 shader_parameter/wander = 0.16
@@ -41,8 +41,6 @@ shader_parameter/drag = 0.9
 shader_parameter/flow_narrow = 0.45
 shader_parameter/width = 0.035
 shader_parameter/min_pixels = 1.6
-shader_parameter/color_root = Color(0.92, 0.82, 0.58, 1)
-shader_parameter/color_tip = Color(0.8, 0.45, 0.3, 1)
 shader_parameter/energy = 2.4
 shader_parameter/pulse_speed = 4.0
 shader_parameter/pulse_amount = 0.5
@@ -74,3 +72,5 @@ material_override = SubResource("mat_threads_bone")
 cast_shadow = 0
 gi_mode = 0
 multimesh = SubResource("mm_threads_bone")
+
+[node name="Transfer" parent="." instance=ExtResource("20_transfer")]

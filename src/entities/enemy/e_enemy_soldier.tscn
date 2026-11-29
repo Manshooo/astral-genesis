@@ -19,7 +19,6 @@ script = ExtResource("3_ai")
 aggro_range = 12.0
 attack_damage = 18.0
 attack_interval = 1.1
-patrol_enabled = true
 
 [sub_resource type="Resource" id="Resource_input"]
 script = ExtResource("4_input")

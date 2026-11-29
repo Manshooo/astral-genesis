@@ -1,36 +1,41 @@
-# res://src/systems/physics/s_body_snatch.gd
-# Группа "physics", рядом с S_SnatchTargetDetector (его метка нужна в том же физкадре). Захват тела: по capture_requested берёт тело с C_SnatchTargeted, бросает кубик на
-# capture_success_chance и вселяется — перенимает ВСЕ C_BodyTrait и C_Health (поимённо не перечисляя), метит C_Embodied, переносит позицию, поглощает тело. Здесь же ДОБРОВОЛЬНЫЙ
-# выход (leave_body): он забирает остаток запаса, правило одно на все выходы (O_ExpelFromBody.expel). Вики: [[Захват тела]].
 class_name S_BodySnatch
 extends System
+## Ведёт переход души и завершает захват на последнем физкадре. [[Захват тела#Переход души]]
 
 
 func query() -> QueryBuilder:
-	return q.with_all([C_PlayerInput, C_BodySnatch]).with_none([C_UIBlocked])
+	return q.with_all([C_PlayerInput, C_BodySnatch])
 
 
-func process(entities: Array[Entity], _components: Array, _delta: float) -> void:
+func deps() -> Dictionary[int, Array]:
+	return {Runs.After: [S_Attack]}
+
+
+func process(entities: Array[Entity], _components: Array, delta: float) -> void:
 	for soul in entities:
 		var bs := soul.get_component(C_BodySnatch) as C_BodySnatch
-
-		# Надетое тело добито ЭТИМ тиком, но смерть ещё не объявлена (S_Health вешает C_Dead в "gameplay" после физпрохода): захват снял бы смертельный C_Health, а выход забрал бы остаток
-		# как награду. Гибель побеждает — оба нажатия гасим, а не откладываем, чтобы не выстрелили в следующем теле.
-		if _worn_body_dying(soul):
-			bs.leave_requested = false
-			bs.capture_requested = false
-			continue
-
-		if bs.leave_requested:
-			bs.leave_requested = false
-			# Отложенно: развоплощение снимает компоненты посреди прохода (правило v9); «есть ли тело» проверяет сам expel.
-			O_ExpelFromBody.expel.call_deferred(soul, true)
-			continue
-
-		if not bs.capture_requested:
-			continue
+		var leave := bs.leave_requested
+		var capture := bs.capture_requested
+		bs.leave_requested = false
 		bs.capture_requested = false
-		_try_capture(soul, bs)
+
+		# Урон текущего физкадра уже известен, а C_Dead появится только в gameplay.
+		if soul.has_component(C_Dead) or worn_body_dying(soul):
+			bs.clear_transition()
+			continue
+
+		if bs.phase != C_BodySnatch.Phase.IDLE:
+			_tick_transition(soul, bs, delta)
+			continue
+
+		if soul.has_component(C_UIBlocked):
+			continue
+		if leave:
+			if soul.has_component(C_Embodied):
+				bs.begin(soul, C_BodySnatch.Phase.EXIT)
+				_tick_transition(soul, bs, 0.0)
+		elif capture:
+			_try_capture(soul, bs)
 
 
 func _try_capture(soul: Entity, bs: C_BodySnatch) -> void:
@@ -50,10 +55,91 @@ func _try_capture(soul: Entity, bs: C_BodySnatch) -> void:
 		ECS.world.emit_event(&"body_snatch_failed", soul)
 		return
 
+	bs.begin(soul, C_BodySnatch.Phase.ENTER, body)
+	bs.target_local_hit = (body.get_component(C_SnatchTargeted) as C_SnatchTargeted).local_hit
+	_tick_transition(soul, bs, 0.0)
+
+
+func _tick_transition(soul: Entity, bs: C_BodySnatch, delta: float) -> void:
+	if bs.phase == C_BodySnatch.Phase.EXIT:
+		if not soul.has_component(C_Embodied):
+			bs.clear_transition()
+			return
+		bs.exit_offset = _exit_offset(soul)
+		if bs.advance(delta):
+			var rig := soul as Node as Node3D
+			var destination := rig.global_position + bs.exit_offset if rig != null else Vector3.INF
+			bs.clear_transition()
+			O_ExpelFromBody.expel.call_deferred(soul, true, destination)
+		return
+
+	var body := bs.target
+	if not is_instance_valid(body) or not body.is_inside_tree() or body.is_queued_for_deletion() \
+			or not body.has_component(C_BodySnatchable):
+		bs.clear_transition()
+		return
+	if not bs.advance(delta):
+		return
+	var reachable := _still_reachable(soul, body, bs)
+	bs.clear_transition()
+	if not reachable:
+		return
+	var form := E_Body.form_of(body)
+	if not _fits(soul, body, form):
+		C_ScreenMessage.show_on(soul, "HUD_MSG_NO_ROOM", cmd)
+		return
 	_embody(soul, body, form)
-	# Только удавшийся захват: воплощение загрузкой сейва идёт мимо _try_capture и звучать не должно.
 	var soul_node := soul as Node as Node3D
 	AudioManager.play_event_3d(bs.capture_event, soul_node.global_position if soul_node else Vector3.ZERO)
+
+
+func _still_reachable(soul: Entity, body: Entity, bs: C_BodySnatch) -> bool:
+	var player := soul as E_Player
+	if player == null or not bs.target_local_hit.is_finite():
+		return true
+	var rig := player as Node as CollisionObject3D
+	var body_node := body as Node as Node3D
+	var origin := player.eye_point()
+	var point := body_node.to_global(bs.target_local_hit)
+	var reach := C_StatModifiers.of(soul, C_StatModifiers.CAPTURE_RANGE, bs.capture_range)
+	if origin.distance_squared_to(point) > pow(reach + 0.1, 2.0):
+		return false
+	var mask := S_SnatchTargetDetector.RAY_MASK & ~S_SnatchTargetDetector.ENEMIES_MASK
+	var params := PhysicsRayQueryParameters3D.create(origin, point, mask, _exclude_bodies(rig, body_node))
+	return rig.get_world_3d().direct_space_state.intersect_ray(params).is_empty()
+
+
+func _exit_offset(soul: Entity) -> Vector3:
+	var rig := soul as Node as CollisionObject3D
+	var form := soul.get_component(C_BodyForm) as C_BodyForm
+	if rig == null or form == null or form.restore_shape == null:
+		return Vector3.ZERO
+	var basis := rig.global_basis.orthonormalized()
+	var side := basis.x
+	var view := soul.get_component(C_ThirdPersonCamera) as C_ThirdPersonCamera
+	if view != null:
+		side = (Basis(Vector3.UP, view.yaw).x if is_finite(view.yaw) else side) * view.side
+	var params := PhysicsShapeQueryParameters3D.new()
+	params.shape = form.restore_shape
+	params.transform.origin = rig.global_position
+	params.collision_mask = rig.collision_mask & ~C_Phasing.PERMEABLE_BIT
+	params.exclude = [rig.get_rid()]
+	var space := rig.get_world_3d().direct_space_state
+	var motion := side * 0.96 - basis.z * 0.28 + Vector3.UP * 0.24
+	var available := _clear_motion(space, params, motion)
+	if available.length_squared() < 0.25:
+		var forward := _clear_motion(space, params, -basis.z * 0.92 + Vector3.UP * 0.22)
+		if forward.length_squared() > available.length_squared():
+			return forward
+	return available
+
+
+func _clear_motion(
+		space: PhysicsDirectSpaceState3D, params: PhysicsShapeQueryParameters3D, motion: Vector3
+) -> Vector3:
+	params.motion = motion
+	var hit := space.cast_motion(params)
+	return motion * hit[0] if not hit.is_empty() else Vector3.ZERO
 
 
 ## Структурные правки — через cmd (правило v9); буфер применяется после process() (PER_SYSTEM), remove+add коалесцируются в один переезд архетипа.
@@ -128,9 +214,10 @@ func _embody(soul: Entity, body: Entity, form: C_BodyForm) -> void:
 
 
 ## Надетое тело на нуле, но смерть ещё не объявлена (см. process); бестелесной душе умирать нечем.
-static func _worn_body_dying(soul: Entity) -> bool:
+static func worn_body_dying(soul: Entity) -> bool:
 	var health := soul.get_component(C_Health) as C_Health
-	return health != null and health.current <= 0.0
+	var decay := soul.get_component(C_BodyDecay) as C_BodyDecay
+	return (health != null and health.current <= 0.0) or (decay != null and decay.remaining <= 0.0)
 
 
 ## Приподнимаем проверяемую капсулу над подошвой (см. _fits).
@@ -159,13 +246,16 @@ static func _fits(soul: Entity, body: Entity, form: C_BodyForm) -> bool:
 	params.collision_mask = soul_node.collision_mask | C_Phasing.PERMEABLE_BIT
 
 	# Исключаем всё поддерево коллайдеров тела: кости рэгдолла на static_colliders, иначе тело не влезало бы само в себя.
+	params.exclude = _exclude_bodies(soul_node, body_node)
+	var space := soul_node.get_world_3d().direct_space_state
+	return space.intersect_shape(params, 1).is_empty()
+
+
+static func _exclude_bodies(soul_node: CollisionObject3D, body_node: Node3D) -> Array[RID]:
 	var skip: Array[RID] = [soul_node.get_rid()]
 	var body_collider := body_node as CollisionObject3D
 	if body_collider:
 		skip.append(body_collider.get_rid())
 	for descendant in body_node.find_children("*", "CollisionObject3D", true, false):
 		skip.append((descendant as CollisionObject3D).get_rid())
-	params.exclude = skip
-
-	var space := soul_node.get_world_3d().direct_space_state
-	return space.intersect_shape(params, 1).is_empty()
+	return skip

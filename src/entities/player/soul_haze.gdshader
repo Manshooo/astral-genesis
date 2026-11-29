@@ -3,6 +3,8 @@ shader_type spatial;
 // Копия экрана уже содержит туман. Повторное применение затемнило бы фон.
 render_mode blend_mix, depth_draw_never, cull_back, shadows_disabled, specular_disabled, fog_disabled;
 
+#include "soul_palette.gdshaderinc"
+
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear, repeat_disable;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest, repeat_disable;
 
@@ -11,7 +13,7 @@ uniform float ring_radius : hint_range(0.05, 0.5, 0.01) = 0.27;
 uniform float magnification : hint_range(0.0, 0.9, 0.01) = 0.64;
 uniform float ripple_strength : hint_range(0.0, 0.15, 0.005) = 0.075;
 uniform float dispersion : hint_range(0.0, 0.35, 0.01) = 0.16;
-uniform vec3 energy_color : source_color = vec3(1.0, 0.94, 0.79);
+uniform vec3 energy_color : source_color = SOUL_LIGHT;
 uniform float energy_gain : hint_range(0.0, 3.0, 0.01) = 0.68;
 uniform float interior_gain : hint_range(0.0, 0.5, 0.005) = 0.17;
 uniform float swirl_speed : hint_range(0.0, 3.0, 0.01) = 0.65;
@@ -19,6 +21,8 @@ uniform float swirl_speed : hint_range(0.0, 3.0, 0.01) = 0.65;
 instance uniform float decay = 0.0;
 instance uniform vec3 travel = vec3(0.0);
 instance uniform vec3 travel_offset = vec3(0.0);
+instance uniform float transfer_size = 1.0;
+instance uniform vec3 transfer_axis = vec3(0.0);
 
 varying vec3 center_view;
 
@@ -78,7 +82,9 @@ void fragment() {
 	vec3 ray = -VIEW;
 	vec3 entry_to_center = center_view - VERTEX;
 	vec3 closest = VERTEX + ray * dot(entry_to_center, ray);
-	vec3 radial = closest - center_view;
+	vec3 radial = (closest - center_view) / transfer_size;
+	vec3 stretch = mat3(VIEW_MATRIX) * transfer_axis;
+	radial -= stretch * dot(radial, stretch) / max(length(stretch), 0.001);
 	float radius = length(radial);
 	float ring_r = min(ring_radius, field_radius * 0.74);
 	float r = radius / ring_r;
@@ -95,7 +101,7 @@ void fragment() {
 			+ (radial.xy * wave + tangent * cos(2.0 * angle - time * 1.7)) * ripple_strength * outer;
 	vec2 projection = vec2(PROJECTION_MATRIX[0][0], PROJECTION_MATRIX[1][1])
 			* 0.5 / max(-center_view.z, 0.05);
-	vec2 offset = bend * projection * weak;
+	vec2 offset = bend * projection * weak * transfer_size;
 	vec2 red_uv = refracted_uv(SCREEN_UV, offset * (1.0 - dispersion), VERTEX.z, INV_PROJECTION_MATRIX);
 	vec2 green_uv = refracted_uv(SCREEN_UV, offset, VERTEX.z, INV_PROJECTION_MATRIX);
 	vec2 blue_uv = refracted_uv(SCREEN_UV, offset * (1.0 + dispersion), VERTEX.z, INV_PROJECTION_MATRIX);

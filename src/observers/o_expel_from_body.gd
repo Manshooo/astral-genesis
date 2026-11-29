@@ -19,12 +19,16 @@ func each(_event: Variant, entity: Entity, _payload: Variant = null) -> void:
 ## Развоплощение: снять «во плоти», характеристики тела и тег смерти; облик и форму вернут O_BodyVisual и O_BodyForm.
 ## voluntary различает три пути с разным правилом распада: гибель тела и конец времени (S_Lifespan) — false, выход игрока
 ## (S_BodySnatch) — true. Логика в одном месте, иначе три модели распада.
-static func expel(soul: Entity, voluntary: bool) -> void:
+static func expel(soul: Entity, voluntary: bool, destination: Vector3 = Vector3.INF) -> void:
 	if not is_instance_valid(soul):
 		return
 	if not soul.has_component(C_Embodied):
 		return  # уже вышли другим путём в этом же кадре
 
+	var snatch := soul.get_component(C_BodySnatch) as C_BodySnatch
+	if snatch != null:
+		snatch.clear_transition()
+	voluntary = voluntary and not S_BodySnatch.worn_body_dying(soul) and not soul.has_component(C_Dead)
 	_settle_lifespan(soul, voluntary)
 	var exit := _exit_of(soul, voluntary)
 	_shed_inertia(soul)
@@ -41,6 +45,14 @@ static func expel(soul: Entity, voluntary: bool) -> void:
 	if soul.has_component(C_BodyForm):
 		soul.remove_component(C_BodyForm)
 	soul.remove_component(C_Embodied)
+	var rig := soul as Node as Node3D
+	if voluntary and rig != null and destination.is_finite():
+		rig.global_position = destination
+		rig.reset_physics_interpolation()
+		var cloud := soul.get_component(C_SoulCloud) as C_SoulCloud
+		if cloud != null:
+			cloud.unfold = 1.0
+			cloud.applied = -1
 	ECS.world.emit_event(&"expelled_from_body", soul, exit)
 
 	# Контрольная точка на выходе (как при входе, S_BodySnatch._embody): expel зовётся отложенно, вне буфера.
@@ -67,13 +79,17 @@ static func _exit_of(soul: Entity, voluntary: bool) -> Dictionary:
 	}
 
 
-## Поза надетого тела в миг выхода — с его скелета, если меш облика к скелету привязан: брошенное тело продолжит
-## из неё, а не из позы покоя. Пока риг носит один меш без скелета — пусто ([[Переработка тел — анимации, вид из тела, рэгдолл]]).
 static func _worn_pose(soul: Entity) -> Dictionary:
-	var slot := RS_EntityVisuals.primary(soul) as MeshInstance3D
-	if slot == null or slot.skeleton.is_empty():
-		return {}
-	var skeleton := slot.get_node_or_null(slot.skeleton) as Skeleton3D
+	var skeleton: Skeleton3D
+	var appearance := soul.get_node_or_null(NodePath(O_BodyVisual.WORN_NODE))
+	if appearance != null:
+		var rigs := appearance.find_children("*", "Skeleton3D", true, false)
+		if not rigs.is_empty():
+			skeleton = rigs[0] as Skeleton3D
+	else:
+		var slot := RS_EntityVisuals.primary(soul) as MeshInstance3D
+		if slot != null and not slot.skeleton.is_empty():
+			skeleton = slot.get_node_or_null(slot.skeleton) as Skeleton3D
 	if skeleton == null:
 		return {}
 	var pose := {}

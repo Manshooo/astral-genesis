@@ -124,6 +124,7 @@ func _run(world: World) -> void:
 
 	var bs := player.get_component(C_BodySnatch) as C_BodySnatch
 	bs.capture_success_chance = 1.0
+	bs.enter_seconds = 0.0
 	bs.capture_requested = true
 	await _physics(1)
 	await get_tree().process_frame

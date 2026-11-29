@@ -124,6 +124,9 @@ func _input(event: InputEvent) -> void:
 		if inp:
 			inp.mouse_delta += event.relative
 
+	if C_BodySnatch.is_active(self):
+		return
+
 	if event.is_action_pressed("jump") and not event.is_echo():
 		var inp := get_component(C_PlayerInput) as C_PlayerInput
 		if inp:

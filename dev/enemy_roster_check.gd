@@ -254,7 +254,7 @@ func _check_layers() -> void:
 	var unstable: Array[String] = []
 	var unregistered := 0
 	var not_origin := 0
-	var soldiers := 0
+	var patrols := 0
 	var wrong_patrols: Array[String] = []
 	var blocked_patrols: Array[String] = []
 	var l5_seen := 0
@@ -288,9 +288,8 @@ func _check_layers() -> void:
 					var origin := child.get_component(C_BodyOrigin) as C_BodyOrigin
 					not_origin += 0 if origin and origin.body_id == child.get_meta(LayerStreamer.ROSTER_ID_META) else 1
 					var ai := child.get_component(C_EnemyAI) as C_EnemyAI
-					var soldier := child.scene_file_path in [SOLDIER_ENEMY, ASSAULT_ENEMY]
-					if soldier:
-						soldiers += 1
+					if child.scene_file_path == ASSAULT_ENEMY:
+						patrols += 1
 						var id: StringName = child.get_meta(LayerStreamer.ROSTER_ID_META)
 						var marker_path := String(id).trim_prefix("%s/" % spawned.node_id)
 						var marker := spawned.entity.get_node_or_null(NodePath(marker_path)) as Marker3D
@@ -325,9 +324,9 @@ func _check_layers() -> void:
 	_check("слой, собранный заново, возвращает тех же врагов на те же места", unstable.is_empty(), ", ".join(unstable))
 	_check("враги ростера зарегистрированы в мире", unregistered == 0, "%d вне мира" % unregistered)
 	_check("враг ростера несёт id своего маркера", not_origin == 0, "%d без C_BodyOrigin" % not_origin)
-	_check("маршруты комнат получили только солдаты (%d)" % soldiers,
-		soldiers > 0 and wrong_patrols.is_empty(), "; ".join(wrong_patrols.slice(0, 4)))
-	_check("на L2–L4 с каждого поста достижима хотя бы одна точка маршрута",
+	_check("маршруты комнат получили только штурмовики (%d)" % patrols,
+		patrols > 0 and wrong_patrols.is_empty(), "; ".join(wrong_patrols.slice(0, 4)))
+	_check("с каждого поста штурмовика достижима хотя бы одна точка маршрута",
 		blocked_patrols.is_empty(), ", ".join(blocked_patrols))
 	print("  (врагов ростера на всех слоях: %d, существ L5: %d)" % [total, l5_seen])
 	_check("на дне встают существа L5", l5_seen > 0, "")
