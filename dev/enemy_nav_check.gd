@@ -320,7 +320,7 @@ func _check_memory() -> void:
 func _check_patrol() -> void:
 	var post := Vector3(-2.5, 0.05, 2.0)
 	var turn := Vector3(2.5, 0.05, 2.0)
-	var enemy := _spawn_enemy(post, turn, ENEMY_DIR + "e_enemy_soldier.tscn")
+	var enemy := _spawn_enemy(post, turn, ENEMY_DIR + "e_enemy_soldier_assault.tscn")
 	var node := enemy as Node as Node3D
 	var ai := _ai(enemy)
 	ai.patrol_points = PackedVector3Array([turn + Vector3.UP * 8.0, turn, post])
