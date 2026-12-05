@@ -13,3 +13,13 @@ extra_cull_margin = 2.0
 [node name="soldier_gear_assault" parent="scientist_skel/Skeleton3D"]
 visible = false
 extra_cull_margin = 2.0
+
+[node name="soldier_x16_patrol_chevron_L" parent="scientist_skel/Skeleton3D"]
+extra_cull_margin = 2.0
+
+[node name="soldier_x16_patrol_threat_L" parent="scientist_skel/Skeleton3D"]
+extra_cull_margin = 2.0
+
+[node name="soldier_x16_assault_threat_L" parent="scientist_skel/Skeleton3D"]
+visible = false
+extra_cull_margin = 2.0
