@@ -41,6 +41,21 @@ materials/extract_format=0
 materials/extract_path=""
 _subresources={
 "materials": {
+"MAT_X16_Assault_Threat_02": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/characters/SK_soldier/materials/MAT_X16_Assault_Threat_02.tres",
+"use_external/path": "res://assets/characters/SK_soldier/materials/MAT_X16_Assault_Threat_02.tres"
+},
+"MAT_X16_Patrol_Chevron": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/characters/SK_soldier/materials/MAT_X16_Patrol_Chevron.tres",
+"use_external/path": "res://assets/characters/SK_soldier/materials/MAT_X16_Patrol_Chevron.tres"
+},
+"MAT_X16_Patrol_Threat_02": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/characters/SK_soldier/materials/MAT_X16_Patrol_Threat_02.tres",
+"use_external/path": "res://assets/characters/SK_soldier/materials/MAT_X16_Patrol_Threat_02.tres"
+},
 "MAT_soldier": {
 "use_external/enabled": true,
 "use_external/fallback_path": "res://assets/characters/SK_soldier/materials/MAT_soldier.tres",

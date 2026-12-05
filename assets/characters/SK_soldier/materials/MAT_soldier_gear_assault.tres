@@ -1,11 +1,12 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_soldier_gear_assault_urban_albedo.png" id="albedo"]
+[ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_soldier_gear_assault_urban_X16_albedo.png" id="albedo"]
 [ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_soldier_gear_assault_orm.png" id="orm"]
 [ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_soldier_gear_assault_n.png" id="normal"]
 
 [resource]
 resource_name = "MAT_soldier_gear_assault"
+cull_mode = 2
 albedo_texture = ExtResource("albedo")
 metallic = 1.0
 metallic_texture = ExtResource("orm")

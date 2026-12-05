@@ -34,8 +34,8 @@ unique_name_in_owner = true
 [node name="Camera" parent="World/Entities/Stations" index="1" unique_id=1590476147 instance=ExtResource("7_camera")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -16)
 
-[node name="SoulTransfer" parent="World/Entities/Stations" index="2" instance=ExtResource("8_transfer")]
-position = Vector3(14, 0, -14)
+[node name="SoulTransfer" parent="World/Entities/Stations" index="2" unique_id=1527215847 instance=ExtResource("8_transfer")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -14)
 
 [node name="WorldEnvironment" parent="." index="1" unique_id=360419260]
 environment = ExtResource("4_env")

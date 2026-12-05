@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_X16_patrol_patrol_albedo.png" id="albedo"]
+[ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_X16_patrol_patrol_normal.png" id="normal"]
+
+[resource]
+resource_name = "MAT_X16_Patrol_Chevron"
+cull_mode = 2
+albedo_texture = ExtResource("albedo")
+roughness = 0.86
+normal_enabled = true
+normal_scale = 0.67
+normal_texture = ExtResource("normal")
