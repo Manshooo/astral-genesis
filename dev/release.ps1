@@ -89,7 +89,9 @@ function Resolve-Godot([string]$Expected) {
 	if ($env:GODOT) { $candidates += $env:GODOT }
 	# _console-сборка, а не обычная: обычная отсоединяется от консоли и не
 	# печатает ни строчки, из скрипта это выглядит как молчаливый провал.
-	$candidates += Get-ChildItem 'C:\Program Files\Godot Engine' -Filter 'Godot*_console.exe' -ErrorAction SilentlyContinue |
+	$installRoot = 'C:\Program Files\Godot Engine'
+	$candidates += Join-Path $installRoot "$Expected\Godot_v$Expected-stable_win64_console.exe"
+	$candidates += Get-ChildItem $installRoot -Filter 'Godot*_console.exe' -Recurse -ErrorAction SilentlyContinue |
 		Sort-Object Name -Descending | ForEach-Object { $_.FullName }
 	$onPath = Get-Command godot -ErrorAction SilentlyContinue
 	if ($onPath) { $candidates += $onPath.Source }
@@ -97,7 +99,7 @@ function Resolve-Godot([string]$Expected) {
 	foreach ($c in $candidates) {
 		if ($c -and (Test-Path $c)) {
 			$reported = (& $c --version 2>&1 | Select-Object -First 1)
-			if ($reported -notmatch [regex]::Escape($Expected)) {
+			if ($reported -notmatch "^$([regex]::Escape($Expected))\.stable(?:\.|$)") {
 				Write-Warning "Godot по пути $c сообщает «$reported», а CI собирает на $Expected — сборка может разойтись с релизной."
 			}
 			return $c

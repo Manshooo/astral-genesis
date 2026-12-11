@@ -58,8 +58,8 @@
 
 .NOTES
 	Правка .import сама пересборку не запускает — после прогона нужен реимпорт:
-	открыть проект в редакторе либо
-	`Godot_v4.7.2-stable_win64_console.exe --headless --path . --import`.
+	открыть проект в редакторе либо выполнить `bash dev/import.sh`, указав
+	путь к Godot в переменной `GODOT`, если движка нет в PATH.
 	Для НОВОГО ассета с новым материалом порядок такой: экспорт → импорт
 	(движок создаст .tres) → прогон скрипта (проставит ссылку) → реимпорт.
 	Почему настройки именно такие — «Blender-Godot пайплайн» в docs/.
@@ -428,14 +428,6 @@ foreach ($file in $importFiles) {
 
 	$changes = @()
 
-	# Extract and Overwrite (2) выбирают вручную и осознанно — понизить его
-	# значило бы тихо отменить чужое решение.
-	if ((Get-ImportParam $lines 'materials/extract') -eq '2') {
-		Write-Note "$($file.Name): materials/extract=2 (Overwrite) — оставляю как есть"
-	} else {
-		$changes += Set-ImportParam $lines 'materials/extract' $EXTRACT_ONCE
-	}
-
 	$changes += Set-ImportParam $lines 'materials/extract_format' $EXTRACT_TRES -Mode IfMissing
 	$changes += Set-ImportParam $lines 'materials/extract_path' "`"$MaterialDir`"" -Mode IfEmpty
 	$changes += Set-ImportParam $lines 'gltf/embedded_image_handling' $DISCARD_TEXTURES
@@ -447,6 +439,7 @@ foreach ($file in $importFiles) {
 	# Материал без файла оставляем движку — он создаст его на реимпорте
 	# (Extract Once), а ссылку добавит следующий прогон скрипта.
 	$links = @{}
+	$needsMaterialFile = $false
 	$doc = Read-GltfDocument $source
 	$glbName = $file.Name -replace '\.import$', ''
 	foreach ($mesh in (Get-MeshesWithoutMaterial $doc)) {
@@ -464,10 +457,18 @@ foreach ($file in $importFiles) {
 		if ($found) {
 			$links[$name] = $found
 		} else {
+			$needsMaterialFile = $true
 			$missingMaterials.Add("$name (нужен для $($file.Name -replace '\.import$',''))") | Out-Null
 		}
 	}
 	$changes += Set-ExternalMaterials $lines $links $Root
+
+	$extractMode = Get-ImportParam $lines 'materials/extract'
+	if ($extractMode -eq '2') {
+		Write-Note "$($file.Name): materials/extract=2 (Overwrite) — оставляю как есть"
+	} elseif ($extractMode -ne '0' -or $needsMaterialFile) {
+		$changes += Set-ImportParam $lines 'materials/extract' $EXTRACT_ONCE
+	}
 
 	$changes = $changes | Where-Object { $_ }
 	if ($changes.Count -eq 0) { continue }
@@ -523,7 +524,7 @@ if ($touched -gt 0) {
 		Write-Host "    pwsh dev/fix_import_settings.ps1" -ForegroundColor Yellow
 	} else {
 		Write-Host "Теперь нужен реимпорт — правка .import сама его не запускает:" -ForegroundColor Yellow
-		Write-Host "    открыть проект в редакторе, либо" -ForegroundColor Yellow
-		Write-Host "    & 'C:\Program Files\Godot Engine\4.7.2\Godot_v4.7.2-stable_win64_console.exe' --headless --path . --import" -ForegroundColor Yellow
+		Write-Host "    открыть проект в редакторе или выполнить bash dev/import.sh" -ForegroundColor Yellow
+		Write-Host "    Для headless-импорта Godot берётся из GODOT или PATH." -ForegroundColor Yellow
 	}
 }

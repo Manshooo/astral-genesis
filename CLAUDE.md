@@ -18,7 +18,7 @@ Guidance for Claude Code (claude.ai/code) when working in this repository.
 
 **The project language is Russian.** Documentation, code comments and commit messages are written in Russian — match that language.
 
-Engine specifics (`project.godot`): **Godot 4.7.2**, Forward+, **Jolt Physics** (3D) with physics on a separate thread.
+Engine specifics (`project.godot`): **Godot 4.8**, Forward+, **Jolt Physics** (3D) with physics on a separate thread.
 
 ## Running, testing & building
 

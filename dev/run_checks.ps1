@@ -36,14 +36,14 @@
     Прогоняет все найденные dev/*_check.tscn известным Godot.
 
 .EXAMPLE
-    ./dev/run_checks.ps1 -Check abilities_check -GodotPath "D:\Godot\Godot_v4.7.2-stable_win64_console.exe"
+    ./dev/run_checks.ps1 -Check abilities_check -GodotPath "D:\Godot\Godot_v4.8-stable_win64_console.exe"
 
 .EXAMPLE
     ./dev/run_checks.ps1 -ListChecks
     Показывает, что сейчас будет прогнано под "-Check All", без запуска.
 #>
 param(
-    [string]$GodotPath = $(if ($env:GODOT) { $env:GODOT } else { "C:\Program Files\Godot Engine\4.7.2\Godot_v4.7.2-stable_win64_console.exe" }),
+    [string]$GodotPath = $(if ($env:GODOT) { $env:GODOT } else { "C:\Program Files\Godot Engine\4.8\Godot_v4.8-stable_win64_console.exe" }),
     [string]$Check = "All",
     [switch]$ListChecks,
     [switch]$SkipSubmoduleCheck
