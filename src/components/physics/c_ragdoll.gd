@@ -1,4 +1,3 @@
-# res://src/components/physics/c_ragdoll.gd
 # Мышцы рэгдолла трупа: профиль (RS_RagdollProfile) лежит в сцене тела, S_Ragdoll подхватывает рэгдолл, когда тот
 # стартует, и несколько секунд ведёт его суставы. Не C_BodyTrait — при захвате остаётся с телом. Вики: [[Захват тела]].
 class_name C_Ragdoll

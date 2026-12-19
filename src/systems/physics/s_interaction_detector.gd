@@ -1,4 +1,3 @@
-# res://src/systems/physics/s_interaction_detector.gd
 # Группа "physics": луч от глаз к точке под прицелом (AimRay) — запрос к space-state. Держит C_Highlighted на интерактиве
 # под прицелом в пределах interact_range от тела; стена луч обрывает. Нажатие читает S_InteractInput, подсветку и подсказку
 # рисуют O_OutlineVisual и HUD по той же метке. Вики: [[Взаимодействие]].

@@ -1,4 +1,3 @@
-# res://src/ui/menu/menu_backdrop.gd
 ## Фон экрана меню: в забеге заволакивает мир шейдером, вне забега — глухой фон (menu_backdrop.gdshader); выбирает по UIManager.enabled. Материал в menu_backdrop.tscn,
 ## resource_local_to_scene: amount у каждого фона свой (настройки поверх паузы — два фона).
 class_name UI_MenuBackdrop

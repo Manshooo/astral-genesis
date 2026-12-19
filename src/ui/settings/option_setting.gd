@@ -1,4 +1,3 @@
-# res://src/ui/settings/option_setting.gd
 ## Настройка-список для OptionButton: пункты в инспекторе (Items) и параллельный option_values (пункт N ↔ option_values[N]; у enum — числа enum).
 class_name OptionSetting
 extends OptionButton

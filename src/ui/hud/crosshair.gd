@@ -1,5 +1,4 @@
-## Прицел с тремя состояниями: пусто — точка, интерактив (C_Highlighted) — точка крупнее с ореолом, тело для захвата (C_SnatchTargeted) — сиреневый крестик с изломом.
-## Переходы анимируются прогрессом, точка растворяется на столько, на сколько проявился крестик. Язык «Отголосок» (§4 «HUD — спека»).
+## Переключает прицел между точкой, подсказкой взаимодействия и целью захвата. [[Интерфейс]]
 class_name UI_Crosshair
 extends Control
 
@@ -42,7 +41,7 @@ func _process(delta: float) -> void:
 		return
 	_hover_progress = hover
 	_snatch_progress = snatch
-	queue_redraw()  # Заставляет вызвать _draw() на следующем кадре
+	queue_redraw()
 
 
 func _on_world_changed(world: World) -> void:

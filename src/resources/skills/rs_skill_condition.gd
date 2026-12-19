@@ -1,4 +1,3 @@
-## res://src/resources/skills/rs_skill_condition.gd
 ## Условие ранга навыка: действие, которое усиливает значение ЭТОГО ранга на condition_bonus. Данные (data/skill_tree.tres), но тип
 ## фиксирован enum'ом — за каждым свой источник событий (S_SkillConditions, RunStats). Прогресс — в PlayerSkillSave, переживает забеги.
 class_name RS_SkillCondition

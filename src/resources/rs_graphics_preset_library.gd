@@ -1,4 +1,3 @@
-# res://src/resources/rs_graphics_preset_library.gd
 ## Каталог пресетов графики (data/graphics_presets.tres): пресеты и ступени теней/эффектов; расширяется данными, список в
 ## настройках строится по массиву (GraphicsPresetSetting), применённый пресет ищет SettingsManager по id.
 class_name RS_GraphicsPresetLibrary

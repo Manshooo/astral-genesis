@@ -1,4 +1,3 @@
-## res://src/resources/world_generator/rs_level_node.gd
 ## Один узел графа уровня — комната или коридор. Чистые данные; сцена подбирается RS_RoomPresetLibrary и лежит в room_scene_path после генерации.
 @tool  # граф строится в т.ч. из редакторской вкладки «Генератор мира» — см. RS_LevelGraph
 class_name RS_LevelNode

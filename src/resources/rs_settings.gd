@@ -1,4 +1,3 @@
-# res://src/resources/rs_settings.gd
 # Чистые данные (кроме copy()): только то, что настраивает САМ ИГРОК — мышь, экран, клавиши. Характеристики персонажа
 # задаёт надетое тело (C_Walk/C_Jump), призраку — C_Flight.
 class_name RS_Settings

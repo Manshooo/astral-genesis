@@ -51,8 +51,7 @@ static func known_tags(
 	return out
 
 
-## Заводит тег в словаре в момент навешивания, не описания: на инварианте «каждый тег пресетов есть в словаре»
-## (dev/room_tags_check) держится отличие тега от опечатки. false — словаря нет или тег уже был.
+## Добавляем тег в словарь при назначении, пока описание ещё пусто.
 static func register(catalog: RS_RoomTagCatalog, tag: StringName) -> bool:
 	if catalog == null or tag == &"" or catalog.has_id(tag):
 		return false

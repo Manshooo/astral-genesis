@@ -1,4 +1,3 @@
-# res://src/systems/gameplay/s_regeneration.gd
 # Группа "gameplay". Регенерация: по C_Regeneration.requested возвращает долю эффективного максимума HP равномерно за seconds. Лечит только сущность с прочностью —
 # без тела применить не дал S_Abilities (C_Regeneration.refusal). Вики: [[Захват тела]] §«Способности и слоты».
 class_name S_Regeneration

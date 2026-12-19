@@ -1,4 +1,3 @@
-# res://src/levels/level_light.gd
 ## Лампа комнаты или тайла коридора: тень по настройке «Тени» (RS_ShadowLevel.shadow_distance, при «Выкл» нет), ячейки атласа
 ## распределяет ShadowBudget (группа GROUP). Следит за настройкой сама, не автолоад. Энергию масштабирует слой
 ## (RS_DepthLight.lamp_energy_scale) по сигналу RunManager: в _ready глубины ещё нет. В редакторе не работает.

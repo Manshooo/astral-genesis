@@ -1,4 +1,3 @@
-# res://src/ui/settings/window_mode_setting.gd
 ## Список режимов окна: фиксированные значения SettingsManager.WINDOW_*, как у AAModeSetting; порядок — от «самого игрового» к «самому настольному».
 class_name WindowModeSetting
 extends OptionSetting

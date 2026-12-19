@@ -1,4 +1,3 @@
-# res://src/ui/bank_choice/bank_choice_option.gd
 ## Ячейка банка на экране полного банка: кнопка 48 px с иконкой, имя и слот; при наведении ячейка светлеет к over, а подпись говорит «заменить» (макет 16).
 ## Устройство — bank_choice_option.tscn, инстанс на ячейку банка.
 class_name UI_BankChoiceOption

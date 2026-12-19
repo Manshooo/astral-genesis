@@ -1,4 +1,3 @@
-# res://src/resources/rs_graphics_preset.gd
 ## Уровень качества графики пакетом (разрешение, тени, сглаживание). Масштаб разрешения здесь же; Vsync не входит —
 ## про монитор, не про качество (RS_Settings.vsync_enabled). Вики: [[Конвенции проекта]] §6.
 class_name RS_GraphicsPreset

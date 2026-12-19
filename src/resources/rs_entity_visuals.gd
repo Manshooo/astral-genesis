@@ -1,4 +1,3 @@
-## res://src/resources/rs_entity_visuals.gd
 ## Как найти визуальную геометрию сущности — общее правило для обводки (O_OutlineVisual) и облика тела (O_BodyVisual). Только статика.
 @tool
 class_name RS_EntityVisuals

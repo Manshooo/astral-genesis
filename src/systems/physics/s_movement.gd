@@ -1,4 +1,3 @@
-# res://src/systems/physics/s_movement.gd
 # Группа "physics". Применяет C_Velocity к CharacterBody3D через move_and_slide() — всем одинаково, об игроке и ИИ не знает.
 class_name S_Movement
 extends System

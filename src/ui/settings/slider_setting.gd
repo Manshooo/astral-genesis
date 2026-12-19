@@ -1,4 +1,3 @@
-# res://src/ui/settings/slider_setting.gd
 ## Настройка-слайдер: на HSlider, setting_key в инспекторе.
 class_name SliderSetting
 extends HSlider
@@ -6,13 +5,7 @@ extends HSlider
 @export var setting_key: String = ""
 ## Множитель для отображения (mouse_sensitivity 0.002 хранится, 2.0 на слайдере).
 @export var display_multiplier: float = 1.0
-## Формат отображения значения в текстовой метке.[br]
-## Примеры использования:[br]
-## [code]"%d"[/code]    -> Целое число без дробной части (пример: 42)[br]
-## [code]"%.0f"[/code]  -> Округление до целого числа (пример: 42)[br]
-## [code]"%.1f"[/code]  -> Один знак после запятой (пример: 42.0)[br]
-## [code]"%.2f"[/code]  -> Два знака после запятой (пример: 42.00)[br]
-## [code]"%d%%"[/code]  -> Целое число со знаком процента (пример: 42%)[br]
+## Формат подписи значения, например [code]%.1f[/code] или [code]%d%%[/code].
 @export var display_format: String = "%.1f"
 @export var value_label_path: NodePath
 ## Ключ перевода подписи на нуле — когда ноль значит режим («Ограничение FPS: 0» = без ограничения); пусто — ноль как число.

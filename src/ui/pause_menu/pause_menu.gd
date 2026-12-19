@@ -1,11 +1,10 @@
-# res://src/ui/pause_menu/pause_menu.gd
-## Пауза «Отголосок» (§9 «Меню — спека»): мир заволакивается (UI_MenuBackdrop), пункты-мысли колонкой по центру.
+## Управляет меню паузы и подтверждением сохранения. [[Интерфейс]]
 extends UI_MenuScreen
 
 const MENU_SCENE := "res://src/levels/menu_map/L_menu_map.tscn"
 ## Сколько держать отметку «Сохранено» на кнопке.
 const SAVED_HINT_SECONDS := 1.5
-## Пункты входят лесенкой, каждый на 30 мс позже (§7).
+## Пункты входят лесенкой, каждый на 30 мс позже.
 const ITEM_STAGGER := 0.03
 
 const SAVE_ICON := preload("res://assets/ui/icons/save.svg")

@@ -1,4 +1,3 @@
-# res://src/systems/gameplay/s_soul_glow.gd
 # Группа "gameplay". Ведёт свечение души (C_SoulGlow): энергия гаснет по кривой распада экрана HUD, цвет перетекает между сиреневым и янтарём вместе с дугой.
 # Запасы — через UI_HudMood.read_vitals и decay(), не своими формулами: расчёт разошёлся бы с дугой.
 class_name S_SoulGlow

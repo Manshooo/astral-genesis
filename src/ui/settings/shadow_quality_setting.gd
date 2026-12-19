@@ -1,4 +1,3 @@
-# res://src/ui/settings/shadow_quality_setting.gd
 ## Список «Тени»: «Выкл» и ступени RS_GraphicsPresetLibrary.shadow_levels. Один список вместо флажка и ползунка атласа (деления округлялись до степени двойки, дальность не настраивалась); данные — data/graphics_presets.tres.
 class_name ShadowQualitySetting
 extends OptionSetting

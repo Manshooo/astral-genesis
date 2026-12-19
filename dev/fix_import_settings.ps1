@@ -336,7 +336,7 @@ function Resolve-ResPath([string]$ProjectRoot, [string]$ResPath) {
 
 ## Где лежит .tres материала: от самого частного к общему.
 ##
-## Ассет, доросший до личного материала (§1), держит его у себя — искать надо
+## Ассет, доросший до личного материала, держит его у себя — искать надо
 ## сначала там, иначе скрипт объявит такой материал потерянным и полезет
 ## проставлять ссылку на общую папку, где его нет.
 function Find-MaterialFile {
@@ -445,7 +445,7 @@ foreach ($file in $importFiles) {
 	foreach ($mesh in (Get-MeshesWithoutMaterial $doc)) {
 		$bareMeshes.Add("$mesh (в $glbName)") | Out-Null
 	}
-	# Контракт рига (Пайплайн персонажей): материал персонажа — MAT_<имя> или
+	# Контракт рига: материал персонажа — MAT_<имя> или
 	# общий MAT_monster. Ссылку ставим и чужому имени, если .tres нашёлся, но
 	# пропустить его молча значило бы узнать о нарушении только в сборке.
 	$isCharacter = $source.StartsWith($charactersDir + [IO.Path]::DirectorySeparatorChar)

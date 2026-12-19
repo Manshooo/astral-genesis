@@ -1,4 +1,3 @@
-# res://src/observers/o_run_stats.gd
 # Мост от событий мира (`body_snatched`, `damage_dealt`) к накопителю RunStats; логики нет — что считать, решает RunStats.
 # Один наблюдатель на оба события (sub_observers): меньше узлов в world.tscn и в каждой headless-проверке.
 class_name O_RunStats

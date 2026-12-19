@@ -1,5 +1,4 @@
-# res://src/ui/main_menu/main_menu.gd
-## Главное меню языка «Отголосок» (§9 «Меню — спека»): название с эхом и пункты-мысли слева, справа живая сцена L_menu_map, в которую меню вложено.
+## Управляет главным меню и переходами из фоновой сцены лаборатории. [[Интерфейс]]
 extends UI_MenuScreen
 
 const WORLD_SCENE := "res://src/world/world.tscn"
@@ -15,7 +14,7 @@ func _ready() -> void:
 	super._ready()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	UIManager.enabled = false
-	# Продолжать нечего, пока нет сейва (WorldSave держит заготовку); недоступный пункт объясняется словами рядом (§1).
+	# Продолжать нечего, пока нет сейва (WorldSave держит заготовку); недоступный пункт объясняется словами рядом.
 	load_button.disabled = not WorldSave.has_save_file
 	load_aside.visible = load_button.disabled
 	# Тихая отметка вместо плашки «Пройдено»: игра после финала продолжается, концовку меню помнит.

@@ -1,4 +1,3 @@
-# res://src/ui/stats_panel/stats_ability_item.gd
 ## Слот или ячейка банка на экране показателей: ячейка-кнопка, имя способности и строка происхождения под ней (макет 14).
 ## Устройство — stats_slot.tscn (56 px, с номером) и stats_bank_item.tscn (44 px); что писать, решает UI_StatsPanel.
 class_name UI_StatsAbilityItem

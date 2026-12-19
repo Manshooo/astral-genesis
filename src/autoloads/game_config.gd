@@ -1,4 +1,3 @@
-# res://src/autoloads/game_config.gd
 ## Автозагрузка для конфига разработчика. В отличие от SettingsManager —
 ## никакого save/load/draft: значения редактируются прямо в data/game_config.tres
 ## в инспекторе Godot.

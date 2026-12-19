@@ -1,4 +1,3 @@
-# res://src/systems/gameplay/s_room_presence.gd
 # Группа "gameplay". Сообщает забегу, где стоит игрок: текущий узел меняется по присутствию, не по двери. Чья клетка — решает план слоя
 # (RS_LayerPlan.node_at), контрольная точка и room_changed — RunManager; здесь только выборка и позиция. Не "physics": рейкастов нет.
 class_name S_RoomPresence

@@ -1,4 +1,3 @@
-## res://src/resources/entity_template/rs_entity_template.gd
 ## Шаблон GECS-сущности: из него тул («Шаблоны», addons/game_design_tool) генерирует .tscn с корнем [Entity]. Чистые данные.
 ## Русские подписи — отдельным списком (_get_property_list), настоящие @export прячутся (_validate_property) и остаются
 ## местом хранения. Вики: [[Редакторские инструменты]].

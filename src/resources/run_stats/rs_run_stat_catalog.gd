@@ -1,4 +1,3 @@
-## res://src/resources/run_stats/rs_run_stat_catalog.gd
 ## Из чего складывается сводка забега (data/run_stat_catalog.tres): показатели и порядок. Экран итогов не знает показателей по имени — идёт по каталогу.
 @tool
 class_name RS_RunStatCatalog

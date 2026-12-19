@@ -1,4 +1,3 @@
-## res://src/resources/world_generator/rs_room_preset.gd
 ## Один вариант комнаты для подстановки: сцена, возможности (tags), число дверных слотов, вес. Подбор — RS_RoomPresetLibrary.
 @icon("res://addons/game_design_tool/assets/room_preset.svg")
 @tool  # правится и проверяется из вкладки «Редактор пресетов»

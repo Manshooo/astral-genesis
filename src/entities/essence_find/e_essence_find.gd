@@ -1,4 +1,3 @@
-## res://src/entities/essence_find/e_essence_find.gd
 ## Находка: деталь, которую подбирают ради эссенции (маркер EssenceSpot* или тупик коридора). Данные пишет
 ## LayerFinds, он же выдаёт награду и отметку (LayerFinds.claim); сущность только подбирается и исчезает.
 @tool

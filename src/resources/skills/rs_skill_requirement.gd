@@ -1,5 +1,6 @@
 class_name RS_SkillRequirement
 extends Resource
+## Порог ранга навыка или суммы рангов ветки. [[Прокачка]]
 
 enum Type { SKILL_RANK, BRANCH_TOTAL_RANKS }
 

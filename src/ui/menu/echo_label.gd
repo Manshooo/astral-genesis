@@ -1,4 +1,3 @@
-# res://src/ui/menu/echo_label.gd
 ## Подпись меню, звучащая мыслью: сиреневое эхо, дрожащее на смятение T, как UI_ThoughtLabel у HUD, но T — меню (UI_MenuStyle.turmoil: вне забега спокойное). Цвет эха и шрифт — вариация темы.
 class_name UI_EchoLabel
 extends Label

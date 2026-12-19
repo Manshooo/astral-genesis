@@ -1,4 +1,3 @@
-## res://src/grid/square_grid_embedding.gd
 ## Квадратная сетка в мире: клетка cell_size по X и Z, уровни через level_height по Y (у куба совпадут, но заданы порознь).
 @tool
 class_name SquareGridEmbedding

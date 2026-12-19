@@ -1,6 +1,4 @@
-# res://src/ui/settings/keybinds_setting.gd
-## Блок переназначения клавиш: две колонки UI_KeyRow (§9 «Меню — спека») по SettingsManager.REBINDABLE_ACTIONS и строка-сообщение (как отменить ожидание, кто с кем поменялся). Сетка (зазор 56, §4) и сообщение — дети в
-## settings_menu.tscn, кодом создаются только строки из key_row.tscn. Для settings_menu это ОДИН контрол (get/set_setting_value и setting_changed): словарь keybinds ходит в черновик целиком.
+## Заполняет две колонки действий и передаёт переназначения в настройки. [[Интерфейс]]
 class_name KeybindsSetting
 extends VBoxContainer
 
