@@ -1,4 +1,3 @@
-# res://src/systems/gameplay/s_abilities.gd
 # Группа "gameplay". Нажатие клавиши слота (защёлка C_PlayerInput.ability_pressed) и откаты всех способностей: решает, ЧТО в слоте и можно ли применить, и ставит
 # C_Ability.requested. Что способность делает — её система (S_Regeneration); здесь ни одной ветки по виду способности. Вики: [[Захват тела]] §«Способности и слоты».
 class_name S_Abilities

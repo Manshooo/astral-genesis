@@ -1,4 +1,3 @@
-# res://src/ui/settings/graphics_preset_setting.gd
 ## Список пресетов графики — единственный контрол с пунктами не из сцены: строится из SettingsManager.GRAPHICS_PRESETS, последним «Собственный» (не в каталоге — отметка отступления, см. settings_menu.gd).
 class_name GraphicsPresetSetting
 extends OptionSetting

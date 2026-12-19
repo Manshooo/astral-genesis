@@ -1,6 +1,4 @@
-# res://src/autoloads/skill_manager.gd
-# Дерево навыков самого БФЖ: захват, распад, тело. Вся машинерия прокачки — в
-# SkillProgression; здесь только то, какое это дерево и где лежит его сейв.
+# Навыки души и её отдельное сохранение. [[Прокачка]]
 extends SkillProgression
 
 const SAVE_PATH := "user://skills.tres"

@@ -1,4 +1,3 @@
-## res://src/resources/interaction/rs_interaction_action.gd
 ## Переиспользуемый «кирпичик» поведения интерактива: одно действие, назначается через E_InteractableObject.actions.
 ## Для состояния дольше вызова (таймеры, прогресс) — компонент + система.
 class_name RS_InteractionAction

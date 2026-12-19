@@ -1,4 +1,3 @@
-## res://src/resources/world_generator/rs_room_type_catalog.gd
 ## Каталог типов помещений (data/room_type_catalog.tres): что встречается и на какой глубине. Лежит в библиотеке пресетов (type_catalog), не отдельным
 ## аргументом generate_run — у него пять вызывающих. Вики: [[Цикл забега]] (Две оси подбора комнаты).
 @tool

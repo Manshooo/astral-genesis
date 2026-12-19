@@ -1,4 +1,3 @@
-## res://src/resources/world_generator/rs_level_connection.gd
 ## Хранится асимметрично: на каждом конце своя RS_LevelConnection (RS_LevelGraph._link_nodes), one_way — отсутствием обратного ребра.
 @tool  # граф строится в т.ч. из редакторской вкладки «Генератор мира» — см. RS_LevelGraph
 class_name RS_LevelConnection

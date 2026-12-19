@@ -1,4 +1,3 @@
-# res://src/resources/rs_ragdoll_profile.gd
 # Как оседает рэгдолл трупа: мягкие пределы суставов, слабая тяга к нейтральной позе, разлёт конечностей от удара.
 # Один профиль на скелет (data/ragdoll/), ссылка — в C_Ragdoll сцены тела; работает S_Ragdoll. Вики: [[Захват тела]].
 class_name RS_RagdollProfile

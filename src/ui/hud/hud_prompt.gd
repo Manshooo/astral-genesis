@@ -1,4 +1,3 @@
-# res://src/ui/hud/hud_prompt.gd
 ## Подсказка взаимодействия: пока крестик на интерактиве (C_Highlighted от S_InteractionDetector) — prompt_text с клавишей. Клавиша резолвится из InputMap по C_Interactable.action_name
 ## и обновляется после переназначения. Реагируем на сигналы мира, как crosshair.gd; подаётся мыслью без плашки (UI_ThoughtLine), текст держится до конца угасания. Вики: [[Взаимодействие]].
 class_name UI_HudPrompt

@@ -1,7 +1,4 @@
-# res://src/ui/skill_tree/skill_graph_view.gd
-## Граф дерева навыков — нейросеть вокруг ядра души (§9 «Меню — спека»): нейроны, синапсы-требования, подписи веток, панорама и зум. Показывает изученное, доступное (is_revealed) и ровно один шаг за ним — пунктирным
-## предпросмотром (is_previewed); дальше для игрока дерева нет (решение 02.10). Место скрытого нейрона закреплено (раскладка SkillGraphLayout по всему дереву) — двигается только камера. Синапс — там, где менеджер
-## проверяет SKILL_RANK (сумма рангов ветки синапсов не даёт — веер был бы шумом); от ядра — к корням. Нажатие нейрона выбирает навык, покупка — кнопкой карточки.
+## Показывает доступные навыки и ближайшие закрытые узлы, управляет масштабом и панорамой. [[Прокачка]]
 class_name UI_SkillGraph
 extends Control
 
@@ -16,7 +13,7 @@ signal skill_selected(id: StringName)
 ## Длительность наведения камеры на новое.
 @export var fit_duration := 0.35
 
-## Знак комплекса под деревом Архитектора: улучшения мира растут на нём (§9).
+## Знак комплекса под деревом Архитектора: улучшения мира растут на нём.
 const SIGN_TEXTURE := preload("res://assets/ui/menu/x16_sign.svg")
 ## Знак ×2.2 от поля 250, полупрозрачный — фон, не узор.
 const SIGN_SIZE := 550.0
@@ -31,7 +28,7 @@ const LABEL_MARGIN := Vector2(150.0, 40.0)
 const NEURON_SCENE := preload("res://src/ui/skill_tree/skill_neuron.tscn")
 const BRANCH_LABEL_SCENE := preload("res://src/ui/skill_tree/branch_label.tscn")
 
-var _manager
+var _manager: SkillProgression
 var _tree_data: RS_SkillTree
 var _layout: SkillGraphLayout
 
@@ -66,7 +63,7 @@ func _process(_delta: float) -> void:
 
 
 ## Сеть дерева с прокачкой manager; зовётся и при смене вкладки — старая сносится целиком. [param show_sign] — знак комплекса (Архитектор).
-func setup(manager, tree_data: RS_SkillTree, show_sign: bool = false) -> void:
+func setup(manager: SkillProgression, tree_data: RS_SkillTree, show_sign: bool = false) -> void:
 	_manager = manager
 	_tree_data = tree_data
 	_layout = SkillGraphLayout.build(tree_data)
@@ -233,7 +230,7 @@ func _link_state(def: RS_SkillDefinition) -> UI_SkillSynapse.State:
 	return UI_SkillSynapse.State.LOCKED
 
 
-## Ядро — душа: точка прицела HUD и дышащий ореол (§7).
+## Ядро — душа: точка прицела HUD и дышащий ореол.
 func _draw_core() -> void:
 	var k := 0.5 + 0.5 * sin(TAU * UI_HudMood.now() / BREATH_PERIOD)
 	_core.draw_circle(Vector2.ZERO, 11.0 * lerpf(0.92, 1.08, k), Color(UI_HudMood.SOUL, 0.10 + 0.08 * k))

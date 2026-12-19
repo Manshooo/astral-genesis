@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Ищет в документации ссылки на код, которого больше нет.
 
-Сканирует CLAUDE.md и docs/astral-genesis/**/*.md (кроме .obsidian/) на
+Сканирует AGENTS.md, CLAUDE.md, README.md и docs/astral-genesis/**/*.md (кроме .obsidian/) на
 обратные кавычки вида `C_Foo`, `S_Foo.bar()`, `RS_Foo`, а также на пути файлов
-(`src/entities/body/e_body.tscn`). Идентификатор без единого совпадения в
+(`src/entities/body/e_body.tscn`), локальные ссылки Markdown и имена проверок. Идентификатор без единого совпадения в
 src/ или addons/ (кроме addons/gecs — апстрим-сабмодуль), либо путь, которого
 нет на диске, — вероятно, устарел после переименования/удаления.
 
@@ -31,10 +31,6 @@ C_State, компоненты внешнего example_card_game), помеча�
 Обсидиан такие комментарии не показывает. Незакрытый блок скрипт ругает в
 stderr.
 
-Остаточный шум: упоминания ещё не написанных систем в разделах «пробелы»/
-«планы» (например S_EnemyAI в «Состояние проекта.md») маркерами не глушатся —
-это настоящий вопрос «писать или убирать».
-
 Использование:
     python check_doc_references.py [--include-roadmap]
 """
@@ -43,7 +39,10 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+from urllib.parse import unquote
 
+CHECK_NAME_RE = re.compile(r"(?:dev/)?([a-z][a-z0-9_]*_check)")
+LOCAL_LINK_RE = re.compile(r"\]\((?![a-zA-Z][\w+.-]*:|/)([^)#\s]+)(?:#[^)]*)?\)")
 IDENT_RE = re.compile(r"\b(?:C|S|E|O|A|RS)_[A-Za-z0-9_]+\b")
 BACKTICK_RE = re.compile(r"`([^`\n]+)`")
 SKIP_START_RE = re.compile(r"<!--\s*docs-sync:\s*skip\s*-->")
@@ -63,7 +62,7 @@ def find_repo_root(start: Path) -> Path:
 
 
 def collect_doc_files(repo_root: Path, include_roadmap: bool) -> list[Path]:
-    docs = [repo_root / "CLAUDE.md"]
+    docs = [repo_root / name for name in ("AGENTS.md", "CLAUDE.md", "README.md")]
     vault = repo_root / "docs" / "astral-genesis"
     roadmap = vault / "Задачи"
     for path in sorted(vault.rglob("*.md")):
@@ -140,8 +139,17 @@ def check_paths(
         for lineno, line in enumerate(text.splitlines(), 1):
             if lineno in skipped:
                 continue
+            for link in LOCAL_LINK_RE.finditer(BACKTICK_RE.sub("", line)):
+                path = unquote(link.group(1))
+                if not (doc.parent / path).exists():
+                    missing.setdefault(rel, []).append((lineno, path))
             for match in BACKTICK_RE.finditer(line):
-                token = match.group(1).strip()
+                token = match.group(1).strip().removeprefix("res://")
+                check = CHECK_NAME_RE.fullmatch(token)
+                if check:
+                    if not (repo_root / "dev" / f"{check[1]}.tscn").is_file():
+                        missing.setdefault(rel, []).append((lineno, token))
+                    continue
                 if "/" not in token and "\\" not in token:
                     continue
                 if not PATH_LIKE_RE.match(token):

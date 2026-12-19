@@ -1,4 +1,3 @@
-# res://src/systems/physics/s_gravity.gd
 # Группа "physics". Тянет вниз всё с C_Velocity без C_Flight. Запрос от ОТСУТСТВИЯ возможности: отдельного «невесомого» компонента нет намеренно; C_Embodied и C_PlayerInput
 # не нужны — правило одинаково для души, тела и врагов.
 class_name S_Gravity

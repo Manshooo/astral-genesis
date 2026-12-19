@@ -1,30 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Проверяет тот слой редакторского тула «Генератор мира»
-## (addons/game_design_tool/world/), который молча ломается: неверный пикинг
-## или утёкшая геометрия не падают с ошибкой, они просто показывают не то,
-## что нарисовано, — узнаётся только руками в редакторе, если вообще
-## замечается. Headless-прогон: godot --headless dev/world_gen_tool_check.tscn
-##
-## Гоняет RS_LevelGraph.generate_run по 30 сидам, для каждой глубины строит
-## RS_LayerPlan (тот же класс, которым RunManager раскладывает слой в игре —
-## см. [[Цикл забега]]) и зовёт ViewportHost.show_layer(), как это делает
-## сама вкладка при пересборке.
-##
-## EditorInterface-кнопки («Открыть пресет»/«Открыть сцену») не проверяются —
-## их некуда звать headless, и в путь данных generate_run → plan → пикинг они
-## не входят. Инлайн-редактор пресета в боковой панели (world_gen.gd, v3-
-## стретч) проверяется только на ЧТЕНИЕ — какой пресет резолвится и что форма
-## им заполняется; сами обработчики правки (_on_slot_changed и т.д.) пишут в
-## реальные файлы проекта и здесь не зовутся — та же дисциплина, что у кнопок
-## Room Wizard (см. dev/room_wizard_check.gd).
-##
-## Состояние между сессиями (EditorSettings.set_project_metadata — сид/глубина/
-## оверлеи/камера) тоже НЕ проверяется по чтению/записи в EditorSettings как
-## таковой: headless-прогон сцены — это не работающий редактор
-## (Engine.is_editor_hint() ложно), сам singleton не инициализирован, и звать
-## его было бы ложным тестом чужого пути. Проверяется тот путь, который здесь
-## реально исполняется — что _restore_state() безопасно откатывается на
-## дефолты и всё равно строит граф, см. _check_restore_state.
+## Генератор мира в редакторе, от выбора комнаты до восстановления вкладки. [[Редакторские инструменты]]
 
 const ViewportHost := preload("res://addons/game_design_tool/world/viewport_host.gd")
 const Picker := preload("res://addons/game_design_tool/world/picker.gd")
@@ -33,7 +8,6 @@ const LabelsOverlay := preload("res://addons/game_design_tool/world/overlays/lab
 const OverlayRegistry := preload("res://addons/game_design_tool/world/overlay_registry.gd")
 const LayerView := preload("res://addons/game_design_tool/world/layer_view.gd")
 const Library := preload("res://addons/game_design_tool/shared/library.gd")
-const LIBRARY_PATH := "res://data/room_preset_library.tres"
 const SEED_COUNT := 30
 ## Сид с известным составом узлов — для проверки инлайн-редактора пресета
 ## достаточно одного прогона, не всех тридцати.
@@ -41,11 +15,12 @@ const INLINE_EDITOR_SEED := 0
 
 
 func _ready() -> void:
-	var library := ResourceLoader.load(LIBRARY_PATH) as RS_RoomPresetLibrary
+	var library := ResourceLoader.load(Library.LIBRARY_PATH) as RS_RoomPresetLibrary
 
 	var host := ViewportHost.new()
 	add_child(host)
 
+	_check_room_roots(library)
 	_check_seeds(library, host)
 	_check_inline_preset_editor()
 	_check_room_outline(library, host)
@@ -58,13 +33,25 @@ func _ready() -> void:
 	_finish()
 
 
+func _check_room_roots(library: RS_RoomPresetLibrary) -> void:
+	var config := GameConfig.config.world_gen
+	_check("предпросмотр использует библиотеку игры", library == GameConfig.config.room_preset_library)
+	_check("конфигурация по умолчанию совпадает с игровой", config.resource_path == RS_LevelGraph.DEFAULT_CONFIG_PATH)
+	for path in RS_LevelGraph.scene_paths(library, config):
+		var scene := load(path) as PackedScene
+		var room := scene.instantiate() if scene else null
+		_check("комната доступна для сборки как Entity", room is Entity, path)
+		if room:
+			room.free()
+
+
 ## «Забег из сейва» строит тот же комплекс, что игра на загрузке этого сейва.
 ## Игра берёт ручки по правилу RunManager._run_gen_config — оно и зовётся здесь
 ## на подменённом в памяти сейве (на диск ничего не пишется), а вкладка — своим
 ## путём. Слепок нарочно расходится с data/world_gen_config.tres числом комнат:
 ## иначе «показал тот же мир» было бы правдой и для вкладки, не читающей слепок.
 func _check_save_run(library: RS_RoomPresetLibrary) -> void:
-	var base := load("res://data/world_gen_config.tres") as RS_WorldGenConfig
+	var base := load(RS_LevelGraph.DEFAULT_CONFIG_PATH) as RS_WorldGenConfig
 	var snapshot := base.duplicate() as RS_WorldGenConfig
 	snapshot.rooms_per_floor = base.rooms_per_floor + 2
 
@@ -149,9 +136,7 @@ func _graph_print(graph: RS_LevelGraph) -> String:
 	return "\n".join(rows)
 
 
-## «Прогон сидов» печатает метрики раскладки (RS_LayoutMetrics) — ровно те же, что
-## считаются по тем же сидам напрямую. Разойдись они — и дизайнер сравнивал бы
-## раскладки по цифрам, которых проверка corridor_layout_check не видит.
+## Сверяем метрики вкладки с прямым расчётом на тех же сидах.
 func _check_seed_sweep() -> void:
 	var tab := WorldGen.new()
 	add_child(tab)
@@ -205,7 +190,7 @@ func _check_seed_sweep() -> void:
 ## ветку, по комнате — комнату. Ломается тихо: пустой оверлей, тайлы прошлой
 ## сборки поверх новых и клик мимо ошибок не бросают.
 func _check_corridors(library: RS_RoomPresetLibrary, host: ViewportHost) -> void:
-	var config := load("res://data/world_gen_config.tres") as RS_WorldGenConfig
+	var config := load(RS_LevelGraph.DEFAULT_CONFIG_PATH) as RS_WorldGenConfig
 	var graph := RS_LevelGraph.new().generate_run(0, library, config)
 	var layer_nodes := graph.get_nodes_by_depth(RS_LevelGraph.HOME_DEPTH)
 	var plan := graph.layer_plan(RS_LevelGraph.HOME_DEPTH)
@@ -273,7 +258,7 @@ func _check_corridors(library: RS_RoomPresetLibrary, host: ViewportHost) -> void
 ## идёт через стороны топологии, и перепутанный знак поворота в одной из формул
 ## здесь и всплывёт.
 func _check_grid_overlay(library: RS_RoomPresetLibrary, host: ViewportHost) -> void:
-	var config := load("res://data/world_gen_config.tres") as RS_WorldGenConfig
+	var config := load(RS_LevelGraph.DEFAULT_CONFIG_PATH) as RS_WorldGenConfig
 	var problems := {
 		"контур и стрелка у каждой комнаты": [],
 		"стрелка — туда, куда корень комнаты повернул север сцены": [],

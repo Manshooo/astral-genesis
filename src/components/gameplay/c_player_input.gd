@@ -1,4 +1,3 @@
-# res://src/components/gameplay/c_player_input.gd
 # Намерения игрока за кадр — единственный канал от устройств ввода к механикам.
 # ЕЩЁ И МАРКЕР ИГРОКА: `with_all([C_PlayerInput]).execute_one()` значит «найти игрока» — врагу
 # этот компонент не вешать (у него C_EnemyInput, см. S_Walk).

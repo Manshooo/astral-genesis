@@ -1,40 +1,19 @@
 extends "res://dev/check_harness.gd"
-## Проверка экономики очков навыка (карточка Задачи/Карточки/Скиллы.md):
-## «Чистый выход» (O_ExpelFromBody, порог 50% выжатости тела), сброс дерева на
-## «Новую игру» и целостность данных деревьев (каждый стат каталога занят
-## навыком, validate() ловит дыры).
-## Запускать: godot --headless dev/skill_economy_check.tscn
-##
-## Награды за глубину больше нет (очки души дают поглощения, их проверяет
-## soul_progression_check); finish_run()/die() здесь не зовутся: оба меняют сцену
-## и оборвали бы headless-процесс.
-##
-## SkillManager.save НА ВРЕМЯ проверки подменяется заглушкой (как и в
-## stat_modifiers_check.gd), но, в отличие от него, здесь реально зовётся
-## add_skill_points() — единственный путь начисления, и он пишет на диск. Чтобы
-## не оставить в user://skills.tres проверочные числа, оригинальный save
-## возвращается на место и принудительно пересохраняется в конце (_restore).
+## Награда за выход из тела, покупка рангов и сброс прокачки. [[Прокачка]]
 
 const BODY_DECAY_MAX := 60.0
 
-var _original_skill_save: PlayerSkillSave
-
 
 func _ready() -> void:
-	var world := _new_world()
-
-	_original_skill_save = SkillManager.save
-
-	await _run(world)
-
-	SkillManager.save = _original_skill_save
-	SkillManager._save()
-
+	_check_exit_reward(_new_world())
+	_check_stat_coverage()
+	_check_new_game()
+	_check_trees()
+	_check_requirements()
 	_finish()
 
 
-func _run(world: World) -> void:
-	# --- 1. Чистый выход из тела: порог 50% выжатости -------------------------
+func _check_exit_reward(world: World) -> void:
 	var stub := PlayerSkillSave.new()
 	SkillManager.save = stub
 
@@ -68,7 +47,6 @@ func _run(world: World) -> void:
 		"skill_points=%d, ждали %d" % [stub.skill_points, 2 * bonus]
 	)
 
-	# --- 2. Гибель тела (voluntary=false) очков не даёт вообще -----------------
 	_wear_body(soul, 0.0)  # тело выжато полностью — самый "щедрый" случай для порога
 	O_ExpelFromBody.expel(soul, false)
 	_check(
@@ -77,7 +55,8 @@ func _run(world: World) -> void:
 		"skill_points=%d" % stub.skill_points
 	)
 
-	# --- 3. Дерево навыков занимает весь каталог статов ------------------------
+
+func _check_stat_coverage() -> void:
 	# Стат, который не трогает ни один навык, — мёртвая точка чтения: механика
 	# его спрашивает, а прокачать его нечем.
 	var unused: Array[String] = []
@@ -90,15 +69,21 @@ func _run(world: World) -> void:
 			unused.append(String(stat))
 	_check("каждый стат каталога занят навыком", unused.is_empty(), "никто не трогает: %s" % ", ".join(unused))
 
-	# --- 4. «Новая игра» обнуляет дерево --------------------------------------
-	# Смерть метапрогресс сохраняет, новая игра — снимает. Вторая проверка здесь
-	# важнее первой: Resource.duplicate() отдаёт ТОТ ЖЕ Dictionary, что лежит в
-	# дефолтном ресурсе, поэтому без отдельного копирования рангов покупка
-	# навыка писала бы прямо в дефолт — и «чистый лист» приезжал бы уже с
-	# рангами, причём только в живой игре, где сейва на диске ещё нет.
+
+func _check_new_game() -> void:
 	SkillManager.save = SkillManager._fresh_save()
-	SkillManager.save.skill_points = 5
-	SkillManager.unlock(&"body_snatch")
+	var price := SkillManager.SKILL_TREE.get_definition(&"body_snatch").cost_for_next_rank(0)
+	SkillManager.save.skill_points = price
+	_check("покупка первого ранга", SkillManager.unlock(&"body_snatch"))
+	_check("покупка списала ровно цену ранга", SkillManager.save.skill_points == 0)
+	var loaded := UserResourceFile.read(SkillManager.SAVE_PATH, PlayerSkillSave, "проверка") as PlayerSkillSave
+	_check("купленный ранг сохранён на диске", loaded != null and loaded.ranks.get(&"body_snatch") == 1)
+	SkillManager.save.condition_progress["trial:1"] = 1.0
+	SkillManager.save.condition_seen["trial:1"] = ["first"]
+	var copy := SkillManager.save.snapshot()
+	copy.condition_seen["trial:1"].append("second")
+	_check("списки видов не разделяются между сохранениями",
+			SkillManager.save.condition_seen["trial:1"].size() == 1)
 	_check(
 		"новая игра: покупка навыка не пишет в дефолтный сейв",
 		SkillManager.DEFAULT_SAVE.ranks.is_empty(),
@@ -117,14 +102,14 @@ func _run(world: World) -> void:
 		"skill_points=%d" % SkillManager.save.skill_points
 	)
 
-	# --- 5. Данные деревьев сходятся ------------------------------------------
-	# Всё ниже ломается не при загрузке, а в момент клика игрока (ранг без цены)
-	# или не ломается вовсе, а тихо запирает навык навсегда (ссылка в никуда,
-	# цикл требований). Оба настоящих дерева обязаны быть чистыми, а сломанное —
-	# называть каждую из четырёх дыр.
-	for tree_path: String in ["res://data/skill_tree.tres", "res://data/architect_tree.tres"]:
-		var problems := (load(tree_path) as RS_SkillTree).validate()
-		_check("дерево %s без расхождений" % tree_path.get_file(), problems.is_empty(), "; ".join(problems))
+	_check("новая игра очищает условия", SkillManager.save.condition_seen.is_empty()
+			and SkillManager.save.condition_progress.is_empty())
+
+
+func _check_trees() -> void:
+	for tree: RS_SkillTree in [SkillManager.SKILL_TREE, ArchitectManager.SKILL_TREE]:
+		var problems := tree.validate()
+		_check("дерево %s без расхождений" % tree.resource_path.get_file(), problems.is_empty(), "; ".join(problems))
 
 	var broken := RS_SkillTree.new()
 	var pricey := _skill(&"pricey", &"loop")
@@ -135,11 +120,37 @@ func _run(world: World) -> void:
 	_check("validate(): навык объявлен дважды", found.contains("«dangling» объявлен дважды"), found)
 	_check("validate(): требование в никуда", found.contains("«nowhere»"), found)
 	_check("validate(): цикл требований", found.contains("цикл"), found)
-	_check(
-		"ранг без цены не продаётся, а не роняет покупку",
-		pricey.cost_for_next_rank(3) == -1,
-		str(pricey.cost_for_next_rank(3))
-	)
+	var missing_cost := pricey.cost_for_next_rank(3)
+	_check("ранг без цены не продаётся", missing_cost == -1, str(missing_cost))
+	var invalid := _skill(&"negative", &"")
+	invalid.cost_per_rank = [-2, 0, 1]
+	broken.skills = [invalid]
+	_check("отрицательная цена отклонена", not broken.validate().is_empty() and invalid.cost_for_next_rank(0) == -1)
+	_check("нулевая цена разрешена", invalid.cost_for_next_rank(1) == 0)
+
+
+func _check_requirements() -> void:
+	var original := SkillManager.SKILL_TREE
+	var root := _skill(&"root", &"")
+	var next := _skill(&"next", &"root")
+	var last := _skill(&"last", &"next")
+	var tree := RS_SkillTree.new()
+	tree.skills = [root, next, last]
+	SkillManager.SKILL_TREE = tree
+	_check("виден только один шаг вперёд", SkillManager.is_previewed(next.id) and not SkillManager.is_previewed(last.id))
+	SkillManager.save.ranks[root.id] = 1
+	_check("без очков следующий навык виден, но купить нельзя",
+			SkillManager.is_revealed(next.id) and not SkillManager.can_unlock(next.id))
+	var total := RS_SkillRequirement.new()
+	total.type = RS_SkillRequirement.Type.BRANCH_TOTAL_RANKS
+	total.target_branch = root.branch
+	total.min_value = 2
+	last.branch = &"other"
+	last.requires = [total]
+	_check("до суммы по ветке не хватает ранга", SkillManager.is_previewed(last.id) and not SkillManager.requirement_met(total))
+	SkillManager.save.ranks[next.id] = 1
+	_check("ранги разных навыков суммируются", SkillManager.requirements_met(last.id))
+	SkillManager.SKILL_TREE = original
 
 
 func _skill(id: StringName, needs: StringName) -> RS_SkillDefinition:
@@ -152,10 +163,6 @@ func _skill(id: StringName, needs: StringName) -> RS_SkillDefinition:
 	return skill
 
 
-## Надеть на душу тело с заданным остатком кармана распада (maximum фиксирован
-## BODY_DECAY_MAX, модификаторов на BODY_DECAY нет — эффективный максимум
-## совпадает с авторским). C_Embodied обязателен: expel() выходит немедленно
-## без него (soul.has_component(C_Embodied) — первая проверка внутри).
 func _wear_body(soul: Entity, remaining: float) -> void:
 	if not soul.has_component(C_Embodied):
 		soul.add_component(C_Embodied.new())

@@ -1,4 +1,3 @@
-# res://src/resources/skills/architect_stats.gd
 # Каталог статов МИРА (улучшения Архитектора): не на душе, а читаются через SkillProgression.stat у ArchitectManager — уровень карты нужен и без души.
 class_name ArchitectStats
 extends RefCounted

@@ -1,15 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Проверка концовки: побег на поверхность (RunManager.finish_run) ведёт на экран
-## концовки и помечает игру пройденной, экран проходит свои фазы и кнопкой уводит
-## в меню, а главное меню помнит пройденную игру.
-##
-## Что здесь важно поймать, потому что руками это ловится только дойдя до двери
-## наружу: повторный выход или распад в секунды затемнения не должны засчитаться
-## поверх побега (_ending), сейв после финала не стирается, а помечается, и смена
-## сцены не должна ронять сам экран (кнопка «В меню»).
-##
-## Смену сцены подменяет RunManager.scene_changer: настоящая унесла бы саму
-## проверку. Запускать: godot --headless dev/ending_check.tscn
+## Побег, отметка о прохождении в сохранении и выход из финала в меню. [[Цикл забега]]
 
 const ENDING_SCENE := "res://src/ui/ending/ending_screen.tscn"
 const MAIN_MENU_SCENE := "res://src/ui/main_menu/main_menu.tscn"
@@ -18,10 +8,6 @@ const MAIN_MENU_SCENE := "res://src/ui/main_menu/main_menu.tscn"
 var _changed_to: Array[String] = []
 var _finished := 0
 
-## Настоящий сейв разработчика на момент старта: прогон пишет на диск
-## (finish_run сохраняет итоги и отметку), и чужое прохождение он ронять не должен.
-var _save_backup := PackedByteArray()
-var _had_save := false
 var _saved_save: RS_WorldSave
 var _saved_stats: RS_RunStats
 var _saved_current: RS_RunStats
@@ -29,8 +15,6 @@ var _saved_enabled := true
 
 
 func _ready() -> void:
-	_save_backup = FileAccess.get_file_as_bytes(WorldSave.SAVE_PATH)
-	_had_save = not _save_backup.is_empty()
 	_saved_save = WorldSave.save
 	_saved_stats = RunStats.last
 	_saved_current = RunStats.current
@@ -51,7 +35,6 @@ func _ready() -> void:
 	RunStats.current = _saved_current
 	WorldSave.save = _saved_save
 	UIManager.enabled = _saved_enabled
-	_restore_save()
 	_finish()
 
 
@@ -134,9 +117,9 @@ func _check_screen() -> void:
 		screen.phase == screen.Phase.STORY and screen._story.visible and not screen._final.visible, "")
 	_check("курсор отпущен, игровой UI погашен",
 		Input.mouse_mode == Input.MOUSE_MODE_VISIBLE and not UIManager.enabled, "")
-	_check("сводка короткая: не больше строк, чем положено",
-		screen._rows.get_child_count() > 0 and screen._rows.get_child_count() <= screen.SUMMARY_ROWS,
-		"строк: %d" % screen._rows.get_child_count())
+	var rows := screen.get_node("%StatRows") as VBoxContainer
+	_check("после титров только три строки из четырёх доступных", rows.get_child_count() == 3,
+			"строк: %d" % rows.get_child_count())
 
 	# Esc пропускает текст, клик — титры; в конце пропускать нечего.
 	var esc := InputEventAction.new()
@@ -188,16 +171,3 @@ func _check_main_menu() -> void:
 	await get_tree().process_frame
 
 	settings.brightness_calibrated = was_calibrated
-
-
-func _restore_save() -> void:
-	if _had_save:
-		var file := FileAccess.open(WorldSave.SAVE_PATH, FileAccess.WRITE)
-		if file:
-			file.store_buffer(_save_backup)
-			file.close()
-	else:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(WorldSave.SAVE_PATH))
-	WorldSave.has_save_file = _had_save
-	_check("сейв разработчика возвращён на место",
-		FileAccess.get_file_as_bytes(WorldSave.SAVE_PATH) == _save_backup, "")

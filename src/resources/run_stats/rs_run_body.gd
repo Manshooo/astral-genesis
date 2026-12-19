@@ -1,4 +1,3 @@
-## res://src/resources/run_stats/rs_run_body.gd
 ## Одно тело, занятое за забег, — запись в RS_RunStats.bodies; свой словарь счётчиков под показатели ПО ТЕЛУ (пока не существуют).
 class_name RS_RunBody
 extends Resource

@@ -1,4 +1,3 @@
-# res://src/systems/physics/s_snatch_target_detector.gd
 # Группа "physics": луч (space-state только из _physics_process). Каждый физкадр держит C_SnatchTargeted на теле с C_BodySnatchable под крестиком в пределах capture_range;
 # прицел и S_BodySnatch читают метку — один каст и один источник правды о цели. Луч — от глаз к точке под прицелом (AimRay):
 # дальность от тела, стена обрывает (раньше луч видел только enemies и доставал сквозь стены).

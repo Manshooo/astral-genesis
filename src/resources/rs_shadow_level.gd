@@ -1,4 +1,3 @@
-# res://src/resources/rs_shadow_level.gd
 ## Ступень «Тени»: атлас, мягкость краёв и дальность одним пунктом. «Выкл» ступенью не описан (RS_GraphicsPreset.SHADOWS_OFF).
 ## Вики: [[Конвенции проекта]] §6.
 class_name RS_ShadowLevel

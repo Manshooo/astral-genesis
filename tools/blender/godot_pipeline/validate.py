@@ -203,7 +203,7 @@ def _check_root_type(issues, asset, collection, objects, profile):
 
 
 def _check_rig(issues, asset, collection, objects, profile):
-    """Контракт рига персонажа (Пайплайн персонажей, решения 29.09 и 14.10).
+    """Контракт рига персонажа.
 
     Ничего из этого Godot не отвергает: кость мимо схемы не двигается общим
     клипом, голова, слитая с телом, не прячется от камеры, материал без MAT_ не

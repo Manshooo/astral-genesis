@@ -1,4 +1,3 @@
-## res://src/resources/run_stats/rs_run_stat_row.gd
 ## Строка сводки забега: показатель, подпись, вид. ДАННЫЕ, а не узел экрана — новый показатель стоит строки в data/run_stat_catalog.tres.
 @tool
 class_name RS_RunStatRow

@@ -1,4 +1,3 @@
-## res://addons/game_design_tool/world/overlays/rooms_overlay.gd
 ## Оверлей «Геометрия»: реальные сцены комнат и куски кита коридоров на местах по
 ## RS_LayerPlan; кит ставит тот же RS_CorridorKit.instantiate, что и игра.
 ## [[Редакторские инструменты]] §«Коридоры и сетка во вьюпорте».

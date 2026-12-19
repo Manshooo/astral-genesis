@@ -62,7 +62,7 @@ var _graph: RS_LevelGraph
 var _library: RS_RoomPresetLibrary
 var _loaded := false
 
-const WORLD_GEN_CONFIG_PATH := "res://data/world_gen_config.tres"
+const WORLD_GEN_CONFIG_PATH := RS_LevelGraph.DEFAULT_CONFIG_PATH
 var _config: RS_WorldGenConfig
 # GameConfig в редакторе не работает, поэтому кит берётся по пути.
 const CORRIDOR_KIT_PATH := "res://data/corridor_kit.tres"
@@ -711,7 +711,6 @@ func _on_preview_pressed() -> void:
 	_set_status("Прогнано сидов: %d, комнат: %d" % [seeds, nodes_total])
 
 
-## Метрики RS_LayoutMetrics — те же, что печатает dev/corridor_layout_check.
 func _corridor_report(layout: RS_LayoutMetrics, failures: int) -> String:
 	var out := "\n[b]Коридоры[/b]: %d тайлов на %d этажей" % [layout.tiles, layout.floors]
 	if failures > 0:

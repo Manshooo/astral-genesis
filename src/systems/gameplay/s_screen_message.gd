@@ -1,4 +1,3 @@
-# res://src/systems/gameplay/s_screen_message.gd
 # Группа "gameplay". Гасит экранные сообщения по таймеру (C_ScreenMessage.remaining); рисует HUD (hud_message.gd), система про UI не знает.
 class_name S_ScreenMessage
 extends System

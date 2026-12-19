@@ -1,11 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Проверка паттерна «база + модификаторы» (C_StatModifiers / RS_StatModifier):
-## свёртка, независимость от порядка, идемпотентность источника, снятие эффекта
-## и то, что реальные точки чтения действительно ходят через слой.
-## Запускать: godot --headless dev/stat_modifiers_check.tscn
-##
-## Сейв навыков НЕ трогаем: SkillManager.save подменяется в памяти, а unlock() и
-## add_skill_points() — единственные, кто пишет в user://, — не зовутся вовсе.
+## Свёртка и снятие модификаторов, чтение статов игровыми системами. [[Захват тела]]
 
 const BODY_SCENE := preload("res://src/entities/body/e_body.tscn")
 

@@ -1,43 +1,42 @@
 class_name RS_SkillTree
 extends Resource
-## Всё дерево навыков ресурсом: навыки и ветки. Граф не хранится рёбрами — выводится из требований (RS_SkillDefinition.requires), раскладка — SkillGraphLayout.
-
-const DEFAULT_POINTS_FORMAT := "Очки: %d"
-const DEFAULT_CURRENCY_FORMS: Array[String] = ["очко", "очка", "очков"]
+## Навыки, их связи и представление валюты на экране прокачки. [[Прокачка]]
 
 @export var skills: Array[RS_SkillDefinition] = []
-## Порядок веток = порядок ДОРОЖЕК сверху вниз.
+## Порядок секторов вокруг ядра.
 @export var branches: Array[RS_SkillBranch] = []
 
-## Валюта называется по-разному, а экран один — название в данных дерева.
 @export_group("Валюта")
-## Подпись счётчика: ключ перевода или строка с одним %d; пусто — «Очки: %d».
-@export var points_format: String = ""
-## Формы слова для цены ранга (на 1, 2–4, 5+); не ровно три — очки.
-@export var currency_forms: Array[String] = []
+@export var wallet_key: StringName = &"SKILL_POINTS"
+@export var insufficient_funds_key: StringName = &"SKILL_NO_POINTS"
+## Сокращать суммы от тысячи с точностью до десятых.
+@export var compact_amounts := false
 
 
-## Проверка данных дерева — всё, что ломается тихо: цена на каждый ранг, уникальные id, существующие цели требований, циклы.
-## Для dev-проверок и инструментов. Пусто — всё сходится.
+func amount_text(amount: int) -> String:
+	if not compact_amounts or amount < 1000:
+		return str(amount)
+	var value := "%.1f" % (amount / 1000.0)
+	if TranslationServer.get_locale().begins_with("ru"):
+		value = value.replace(".", ",")
+	return TranslationServer.translate(&"SKILL_THOUSANDS") % value
+
+
 func validate() -> Array[String]:
 	var problems: Array[String] = []
+	if wallet_key.is_empty() or insufficient_funds_key.is_empty():
+		problems.append("не заданы подписи валюты")
 	var ids := {}
 	for skill in skills:
 		if skill == null:
 			problems.append("null-навык в списке")
 			continue
+		if skill.id.is_empty():
+			problems.append("навык без идентификатора")
 		if ids.has(skill.id):
 			problems.append("навык «%s» объявлен дважды" % skill.id)
 		ids[skill.id] = skill
-		if skill.cost_per_rank.size() < skill.max_rank:
-			problems.append(
-				"«%s»: max_rank=%d, а цен в cost_per_rank %d"
-				% [skill.id, skill.max_rank, skill.cost_per_rank.size()]
-			)
-
-	for skill in skills:
-		if skill != null:
-			problems.append_array(_validate_ranks(skill))
+		problems.append_array(_validate_ranks(skill))
 
 	for skill in skills:
 		if skill == null:
@@ -58,6 +57,15 @@ func validate() -> Array[String]:
 ## Расхождения рангов: значения и условия, не доходящие до max_rank или выходящие за него (ломается тихо).
 func _validate_ranks(skill: RS_SkillDefinition) -> Array[String]:
 	var problems: Array[String] = []
+	if skill.max_rank < 1:
+		problems.append("«%s»: max_rank должен быть положительным" % skill.id)
+	if skill.cost_per_rank.size() < skill.max_rank:
+		problems.append("«%s»: max_rank=%d, а цен в cost_per_rank %d"
+				% [skill.id, skill.max_rank, skill.cost_per_rank.size()])
+	for cost in skill.cost_per_rank:
+		if cost < 0:
+			problems.append("«%s»: отрицательная цена ранга" % skill.id)
+			break
 	for modifier in skill.modifiers:
 		if modifier != null and not modifier.values.is_empty() and modifier.values.size() < skill.max_rank:
 			problems.append(
@@ -137,31 +145,6 @@ func branch_color(id: StringName) -> Color:
 	return RS_SkillBranch.DEFAULT_COLOR
 
 
-func points_text(amount: int) -> String:
-	if points_format.is_empty():
-		return DEFAULT_POINTS_FORMAT % amount
-	return String(TranslationServer.translate(points_format)) % amount
-
-
-## Цена ранга словами: «1 очко», «3 эссенции».
-func cost_text(amount: int) -> String:
-	return format_cost(amount, currency_forms if currency_forms.size() == 3 else DEFAULT_CURRENCY_FORMS)
-
-
-## Русское правило числа: 1, 21 — первая форма; 2–4, 22–24 — вторая; остальное, включая 11–14, — третья.
-static func format_cost(amount: int, forms: Array[String]) -> String:
-	var index := 2
-	var tail := amount % 100
-	if tail < 11 or tail > 14:
-		match amount % 10:
-			1:
-				index = 0
-			2, 3, 4:
-				index = 1
-	return "%d %s" % [amount, TranslationServer.translate(forms[index])]
-
-
-## Ветки в порядке дорожек: описанные, затем встретившиеся только у навыков (иначе навык забытой ветки пропал бы).
 func ordered_branch_ids() -> Array[StringName]:
 	var ids: Array[StringName] = []
 	for branch in branches:

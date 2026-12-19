@@ -1,27 +1,12 @@
 extends Node
-## Общая обвязка headless-проверок dev/*_check: счёт ассертов, итоговая строка,
-## код выхода, сторож ошибок скрипта, мир с системами и подконтрольные физкадры.
-## Проверка наследует её путём — extends "res://dev/check_harness.gd" — и в конце
-## зовёт _finish().
-##
-## Раньше каждая проверка несла свою копию всего этого: 27 одинаковых _check()
-## (одна — с другой сигнатурой), 15 заготовок мира и 5 копий механики физкадров.
-## Хуже дублирования было то, что защиту от «тихо оборванного блока» успели
-## получить только пять проверок из 27. Обрыв такой: SCRIPT ERROR внутри блока
-## прерывает только этот блок, прогон идёт дальше, итог печатается с нулём
-## провалов — и сломанное выглядит зелёным (так однажды прошёл первый прогон
-## corridor_graph_check). Те пять сверяли число ассертов с ручной константой
-## EXPECTED_ASSERTS, которую надо было править при каждом новом ассерте. Здесь
-## сторож другой и общий: Logger движка считает сами SCRIPT ERROR, и любая такая
-## ошибка за прогон — провал, сколько бы ассертов ни было.
-##
-## Путём, а не class_name: dev/* исключён из экспорта, и глобальному классу
-## отсюда нечего делать в списке классов собранной игры и редактора.
+## Общая обвязка headless-сцен, учёт ошибок скрипта и управление физкадрами. [[Проверки]]
 
 ## Имя группы, которую крутят подконтрольные физкадры по умолчанию, — та же, что
 ## main.gd гоняет из _physics_process.
 const PHYSICS_GROUP := "physics"
 
+var _profile: DirAccess
+var _original_files := {}
 var _ok := 0
 var _fail := 0
 ## Печатать ли строку на каждый пройденный ассерт. Проверки с тысячами
@@ -33,10 +18,8 @@ var _pending_ticks := 0
 var _script_errors := _ScriptErrorCounter.new()
 
 
-## Считает SCRIPT ERROR за время жизни проверки. Только их: push_error — это
-## сообщение, которое проверка может вызвать намеренно (битые данные в
-## негативном сценарии), а ошибка скрипта — всегда оборванный код.
-## Движок зовёт логгер с любого потока, поэтому счётчик под мьютексом.
+## Ошибка скрипта прерывает блок. Намеренные push_error в отрицательных сценариях допустимы.
+## Движок вызывает логгер с разных потоков.
 class _ScriptErrorCounter:
 	extends Logger
 
@@ -80,6 +63,27 @@ class _ScriptErrorCounter:
 
 func _enter_tree() -> void:
 	OS.add_logger(_script_errors)
+	# Автолоады уже прочли профиль. До _ready сценария отделяем и файлы, и состояние в памяти.
+	_profile = DirAccess.create_temp("astral-check-")
+	if _profile == null:
+		UserResourceFile.directory = ""
+		_check("временный профиль создан", false)
+		push_error("Не удалось создать временный профиль проверки")
+		get_tree().quit(1)
+		return
+	UserResourceFile.directory = _profile.get_current_dir()
+	for path: String in [
+		WorldSave.SAVE_PATH, SkillManager.SAVE_PATH, ArchitectManager.SAVE_PATH, SettingsManager.SETTINGS_PATH,
+	]:
+		_original_files[path] = _file_signature(path)
+	WorldSave.save = RS_WorldSave.new()
+	WorldSave.has_save_file = false
+	SkillManager.save = SkillManager._fresh_save()
+	ArchitectManager.save = ArchitectManager._fresh_save()
+
+
+func _file_signature(path: String) -> String:
+	return FileAccess.get_sha256(path) if FileAccess.file_exists(path) else ""
 
 
 func _exit_tree() -> void:
@@ -96,10 +100,10 @@ func _check(what: String, passed: bool, detail: String = "") -> void:
 		print("  FAIL %s  (%s)" % [what, detail])
 
 
-## Итог и выход. Итоговую строку раннер ТРЕБУЕТ: проверка, упёршаяся в
-## --quit-after, закрывается движком с кодом 0, и отличить обрыв от успеха можно
-## только по тому, напечатан ли итог (см. SKILL.md gameplay-testing).
+## Без итоговой строки раннер отвергнет даже код 0, который возвращает --quit-after.
 func _finish() -> void:
+	for path: String in _original_files:
+		_check("профиль игрока не изменён: %s" % path, _file_signature(path) == _original_files[path])
 	var errors := _script_errors.count()
 	_check(
 		"прогон без ошибок скрипта",
@@ -118,10 +122,17 @@ func _new_world() -> World:
 	return world
 
 
-## Добавляет системы в [param group] и сортирует группы так же, как это делает
-## World.initialize() для систем из world.tscn. Без сортировки проверка гоняет
-## системы в порядке списка, а игра — в порядке deps(), и расхождение не видно:
-## именно так ход и прыжок годами доезжали до тела на тик позже S_Movement.
+## При нескольких телах помечаем только одну цель, иначе execute_one() выберет произвольную.
+func _spawn_body(world: World, path: String, at: Vector3, targeted: bool = true) -> Entity:
+	var body := (load(path) as PackedScene).instantiate() as Entity
+	(body as Node as Node3D).position = at
+	world.add_entity(body)
+	if targeted:
+		body.add_component(C_SnatchTargeted.new())
+	return body
+
+
+## Сортировка по deps() должна совпадать с World.initialize() в игре.
 func _add_systems(world: World, group: String, systems: Array) -> void:
 	for system: System in systems:
 		system.group = group

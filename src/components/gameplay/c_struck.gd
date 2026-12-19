@@ -1,4 +1,3 @@
-# res://src/components/gameplay/c_struck.gd
 # Последний удар по сущности — откуда и когда: S_Attack пишет, O_EnemyDeath отдаёт трупу, чтобы удар, уронивший
 # тело, разбросал его конечности (C_Ragdoll.struck_from). Вики: [[Захват тела]].
 class_name C_Struck

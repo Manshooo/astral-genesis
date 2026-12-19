@@ -1,4 +1,3 @@
-# res://src/ui/settings/resolution_setting.gd
 ## Список разрешений: строится при открытии из влезающих в экран (SettingsManager.resolution_options), первым «Авто» (Vector2i.ZERO). Сохранённое, которого на экране нет, показывается как «Авто» (OptionSetting берёт первый пункт).
 class_name ResolutionSetting
 extends OptionSetting

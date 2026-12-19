@@ -1,4 +1,3 @@
-## res://src/entities/interactable/e_interactable_object.gd
 ## Основа интерактивных объектов; требования к коллайдеру — [[Взаимодействие]]. Расширение: data-driven actions[],
 ## сигнал `interacted`, либо override interact() (super.interact() сохраняет actions[] и сигнал).[br]
 ## C_Interactable настраивается через component_resources сцены: define_components() затёр бы значения инспектора.

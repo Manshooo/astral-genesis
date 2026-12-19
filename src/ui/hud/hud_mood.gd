@@ -1,10 +1,8 @@
-# res://src/ui/hud/hud_mood.gd
-## Общая математика HUD «Отголосок» (числа из «HUD — спека» §3, §8, §9): палитра, кривая распада, смятение T, шум. Отдельным файлом, чтобы дуга, эффекты, прицел и строки-мысли дышали одной кривой
-## и тактом. Статика без состояния: такт — с часов движка, а не с накопленного delta.
+## Общие цвета, пороги распада и ритм эффектов HUD и меню. [[Конвенции проекта]]
 class_name UI_HudMood
 extends RefCounted
 
-# --- Палитра (§3) ------------------------------------------------------------
+# --- Палитра ------------------------------------------------------------
 # Токены — «Конвенции проекта» §3; тема и шейдеры повторяют числа (ссылаться на константу не могут).
 
 const SOUL := Color(0.79, 0.66, 0.95)
@@ -27,7 +25,7 @@ const HEALTH := Color(0.78, 0.18, 0.16)
 ## Градиент «тени мысли» (thought_shadow.tres) повторяет это число.
 const SHADOW_BLOB := Color(0.02, 0.02, 0.04, 0.55)
 
-# --- Пороги дуги (§7) ---
+# --- Пороги дуги ---
 
 ## Ниже — дуга горит всегда и бьётся в такт сердцу.
 const DANGER := 0.15
@@ -40,7 +38,7 @@ class Vitals:
 	extends RefCounted
 	## Убывает карман тела, а не душа — по НАЛИЧИЮ C_BodyDecay (как решает S_Lifespan).
 	var body_pocket := false
-	## Доля запаса души, излишек срезан до 1 (§7).
+	## Доля запаса души, излишек срезан до 1.
 	var soul := 1.0
 	## Излишек сверх максимума в долях максимума, 0…1.
 	var overflow := 0.0
@@ -81,13 +79,13 @@ static func read_vitals(player: Entity) -> Vitals:
 	return v
 
 
-## smoothstep от a к b, в том числе при a > b — спека пишет пороги распада «сверху вниз».
+## smoothstep от a к b, в том числе при a > b.
 static func sstep(a: float, b: float, x: float) -> float:
 	var t := clampf((x - a) / (b - a), 0.0, 1.0)
 	return t * t * (3.0 - 2.0 * t)
 
 
-## Сила распада d по доле запаса f (§8): плавная треть до 0.15 и резкий рост ниже — эффекты не давят постоянно.
+## Сила распада d по доле запаса f: плавная треть до 0.15 и резкий рост ниже — эффекты не давят постоянно.
 static func decay(f: float) -> float:
 	return 0.35 * sstep(LOW, DANGER, f) + 0.65 * pow(sstep(DANGER, 0.0, f), 1.5)
 
@@ -98,7 +96,7 @@ static func beat(d: float, t: float = now()) -> float:
 	return pow(maxf(0.0, sin(TAU * t / period)), 6.0)
 
 
-## Смятение T (§9): рваность дуги, дрожь эха, излом крестика; тает с числом поглощённых за забег.
+## Смятение T: рваность дуги, дрожь эха, излом крестика; тает с числом поглощённых за забег.
 static func turmoil() -> float:
 	var stats := RunStats.current
 	var absorbed := stats.value(RS_RunStats.BODIES) if stats else 0.0
@@ -120,14 +118,14 @@ static func approach(value: float, target: float, tau: float, delta: float) -> f
 	return value + (target - value) * (1.0 - exp(-delta / maxf(tau, 0.0001)))
 
 
-## «Эхо» мысли — тень Label, сдвинутая и дрожащая на смятение (§5); [param phase] разводит строки.
+## «Эхо» мысли — тень Label, сдвинутая и дрожащая на смятение; [param phase] разводит строки.
 static func apply_echo(label: Label, phase: float = 0.0) -> void:
 	var offset := echo_offset(turmoil(), phase)
 	label.add_theme_constant_override("shadow_offset_x", roundi(offset.x))
 	label.add_theme_constant_override("shadow_offset_y", roundi(offset.y))
 
 
-## Сдвиг эха при смятении: одна формула на HUD и меню («Меню — спека» §1), при T = 0.6 даёт амплитуду макетов меню.
+## Сдвиг эха при смятении: одна формула на HUD и меню, при T = 0.6 даёт амплитуду макетов меню.
 static func echo_offset(turmoil_now: float, phase: float = 0.0) -> Vector2:
 	var t := now()
 	return Vector2(

@@ -1,4 +1,3 @@
-# res://src/ui/settings/aa_mode_setting.gd
 ## Список режимов сглаживания (RS_GraphicsPreset.AAMode): пункты заводятся в коде, не через Items — popup/item_N/* в .tscn вручную собирать ненадёжно.
 class_name AAModeSetting
 extends OptionSetting

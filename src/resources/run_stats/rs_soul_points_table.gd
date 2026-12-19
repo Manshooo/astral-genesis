@@ -1,4 +1,3 @@
-## res://src/resources/run_stats/rs_soul_points_table.gd
 ## Очки души за поглощённое сознание: шкала по классу тела и множители повторов (data/soul_points_table.tres). Отдельный ресурс —
 ## шкалу пересчитывает game-balance целиком; грузится по пути (current). Числа черновые: десятки и сотни, эссенция — тысячи.
 class_name RS_SoulPointsTable

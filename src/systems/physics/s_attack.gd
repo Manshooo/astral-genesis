@@ -1,4 +1,3 @@
-# res://src/systems/physics/s_attack.gd
 # Группа "physics": луч от глаз к точке под прицелом (Jolt на своём потоке). Ближний удар тела по «attack» (защёлка C_PlayerInput.attack_pressed): ближайшая живая цель под крестиком в пределах
 # C_Attack.reach, урон через воронку S_Health. Способность — компонент и своя система. Вторая выборка — те, у кого удара НЕТ: защёлку гасит тот, кто её съел (см. S_Jump);
 # «нечем» сообщаем только игроку ВО ПЛОТИ (призрак бить не умеет по замыслу).
@@ -11,7 +10,7 @@ const MEANS := &"attack"
 ## Класс угрозы существ дна; удар тела ниже этого класса по такому существу ослаблен (L5_RESISTANCE).
 const L5_CLASS := 5
 
-## Во сколько раз слабее бьёт тело ниже L5 по существу L5 ([[Игровой цикл — от и до]] §2, решение 15.10): десятая доля, не ноль — нулевой урон неотличим от бага. Число черновое.
+## Слабый удар по L5 всё же наносит урон, чтобы попадание было заметно.
 const L5_RESISTANCE := 0.1
 
 ## Слой enemies (бит 2): живые враги и кости трупов.
@@ -94,8 +93,7 @@ func _swallow(entities: Array[Entity], _components: Array, _delta: float) -> voi
 			C_ScreenMessage.show_on(entity, "HUD_MSG_NO_ATTACK", cmd)
 
 
-## Сколько урона реально получит target. ЕДИНСТВЕННОЕ МЕСТО, где урон зависит от цели: «существо L5 почти неуязвимо для слабых» ([[Игровой цикл — от и до]] §2). Класс нападающего — класс тела
-## (C_Embodied.body_scene_path), цели — класс трупа врага (E_Enemy.threat_class); без тела — класс 0 (неизвестное тело слабое).
+## Класс атакующего берётся у текущего тела, а класс врага — у тела, которое он оставит.
 static func damage_against(attacker: Entity, target: Entity, attack: C_Attack) -> float:
 	if target_class(target) >= L5_CLASS and attacker_class(attacker) < L5_CLASS:
 		return attack.damage * L5_RESISTANCE

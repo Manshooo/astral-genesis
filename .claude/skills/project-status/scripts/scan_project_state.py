@@ -3,13 +3,11 @@
 
   1. git — на чём стоим прямо сейчас (ветка, расхождение с origin,
      незакоммиченное, стэши).
-  2. Kanban-доска текущей версии (docs/astral-genesis/Задачи/vX.Y.Z.md, версия —
-     config/version из project.godot) — колонки «К выполнению» / «В работе» /
-     «Тестирование» / «Готово».
+  2. Доска открытых задач в Задачи/Бэклог.md.
   3. Код — literal TODO/FIXME/XXX-комментарии (высокая точность; слова вроде
      "placeholder" в этом проекте часто законный термин архитектуры, не
      недоделка, поэтому в широкий скан не берутся).
-  4. Документация — раздел «Известные пробелы» в Состояние проекта.md, плюс
+  4. Документация — раздел «Известные ограничения» в Состояние проекта.md, плюс
      (если рядом есть скилл docs-sync) его чек `check_doc_references.py`.
 
 Не чинит и не решает — только собирает то, что разбросано по четырём местам,
@@ -91,38 +89,15 @@ def section_git(repo_root: Path) -> None:
     print(log)
 
 
-def project_version(repo_root: Path) -> str | None:
-    text = (repo_root / "project.godot").read_text(encoding="utf-8", errors="ignore")
-    m = re.search(r'^config/version="(\d+\.\d+\.\d+)"', text, re.MULTILINE)
-    return m.group(1) if m else None
-
-
 def section_kanban(repo_root: Path) -> None:
-    print("\n" + "=" * 70)
-    print("РОАДМАП — доска текущей версии")
+    print("=" * 70)
+    print("РОАДМАП — открытые задачи")
     print("=" * 70)
 
-    # Релизных веток нет — все PR идут в master. Разрабатываемая версия живёт в
-    # project.godot (её поднимают раз в начале цикла), и её доска — это и есть
-    # ближайшая незакрытая Задачи/vX.Y.Z.md.
-    tasks_dir = repo_root / "docs" / "astral-genesis" / "Задачи"
-    version = project_version(repo_root)
-    board_path = tasks_dir / f"v{version}.md" if version else None
-
-    if board_path is None or not board_path.exists():
-        available = sorted(p.name for p in tasks_dir.glob("v*.md"))
-        print(
-            f"Нет доски для версии из project.godot («{version or 'не X.Y.Z'}»). "
-            f"Доски в Задачи/: {', '.join(available) or '(нет)'}"
-        )
+    board_path = repo_root / "docs" / "astral-genesis" / "Задачи" / "Бэклог.md"
+    if not board_path.is_file():
+        print(f"Нет доски {board_path.relative_to(repo_root)}")
         return
-
-    if run(["git", "tag", "-l", f"v{version}"], repo_root).strip():
-        print(
-            f"Внимание: v{version} уже выпущена (тег есть), а номер в project.godot "
-            "не подняли — ниже доска закрытой версии. Поднять: "
-            "bash .github/scripts/set_version.sh X.Y.Z\n"
-        )
 
     print(f"Доска: {board_path.relative_to(repo_root)}\n")
     text = board_path.read_text(encoding="utf-8")
@@ -201,7 +176,7 @@ def section_doc_gaps(repo_root: Path) -> None:
     for line in lines:
         h2 = re.match(r"^##\s+(.+)$", line)
         if h2:
-            in_gaps = "пробел" in h2.group(1).lower()
+            in_gaps = h2.group(1).strip() == "Известные ограничения"
             if in_gaps:
                 print(f"Раздел «{h2.group(1).strip()}» из Состояние проекта.md:\n")
             continue
@@ -209,7 +184,7 @@ def section_doc_gaps(repo_root: Path) -> None:
             print(f"  {line.strip()}")
             printed_any = True
     if not printed_any:
-        print("  Раздел «Известные пробелы» не найден или пуст — проверить вручную.")
+        print("  Раздел «Известные ограничения» не найден или пуст — проверить вручную.")
 
 
 def section_docs_sync(repo_root: Path, skip: bool) -> None:

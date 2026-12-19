@@ -1,4 +1,3 @@
-# res://src/observers/o_expel_from_body.gd
 # Наблюдатель: смерть ЗАХВАЧЕННОГО тела выбрасывает БФЖ в призрака, а не завершает забег ("entity_died" для C_Embodied).
 # S_Health вешает C_Dead отложенно, а событие шлёт синхронно — развоплощение откладываем call_deferred, иначе душа залипла бы мёртвой.
 class_name O_ExpelFromBody
@@ -167,6 +166,6 @@ static func _wears_abilities(soul: Entity) -> bool:
 	return false
 
 
-## Строка сообщения с именем способности: подстановка уже переведённым именем («HUD — спека» §12).
+## Строка сообщения с именем способности: подстановка уже переведённым именем.
 static func tr_line(key: String, ability: C_Ability) -> String:
 	return TranslationServer.translate(key) % TranslationServer.translate(ability.name_key)

@@ -1,9 +1,5 @@
-# res://src/systems/gameplay/s_body_animation.gd
-# Группа "gameplay". Пишет параметры AnimationTree облика по тому, что тело делает: ход (скорость из C_Velocity, на полу ли),
-# прыжок, удар (сброс перезарядки C_Attack / C_EnemyAI), попадание (падение C_Health), безделье. Одна на тело в комнате,
-# врага и игрока в теле; решение пишется во все деревья облика (RS_EntityVisuals.animation_trees). Логики «что я ношу» здесь нет,
-# пороги — в C_BodyAnimation. Не "physics": «на земле» — флаг C_Velocity.grounded, его пишет S_Movement.
-# Скорость клипа подгоняется под ход, root motion нет. Вики: [[Захват тела]].
+# Управляет AnimationTree тел, врагов и игрока по состоянию движения и боя. [[Захват тела]]
+# Без root motion. В группе gameplay опирается на grounded из S_Movement.
 class_name S_BodyAnimation
 extends System
 

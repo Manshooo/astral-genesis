@@ -1,8 +1,6 @@
 name: Сборка
 
 # Короткие проверки и сборка на каждый PR в master и на каждый пуш в master.
-# Релизных веток нет: все PR идут прямо в master (docs/astral-genesis/Задачи/
-# Карточки/Работа в master и релизы тегами.md), поэтому точка проверки одна.
 # По PR сломанный экспорт видно до вливания, а ревьюер скачивает готовую сборку
 # из артефактов прогона. По пушу в master своя сборка есть у каждого коммита, и
 # номер в ней (0.7.0-dev.33+fc91d3c — в углу главного меню и в имени архива)
@@ -99,7 +97,7 @@ jobs:
         shell: bash
         env:
           BYPROD_SDK_URL: https://byprod.io/packages/byProdSDK0.5.5.zip
-          BYPROD_SDK_SHA256: 63d83a7d9a02bad134482d177e8156eda966ff1f7c23db6cfce3c9e3a2245255
+          BYPROD_SDK_SHA256: f2da731562b76868709fb2df1e6d38bacea45cf769e0c3827953d1dc21dc85ea
         run: |
           set -euo pipefail
           curl -fsSL "$BYPROD_SDK_URL" -e "https://byprod.io/" -o /tmp/byprod-sdk.zip

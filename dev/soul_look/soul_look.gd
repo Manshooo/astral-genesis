@@ -1,5 +1,5 @@
 extends Node3D
-## Витрина игрового облика души. [[Облик БФЖ]]
+## Витрина игрового облика души. [[Полигон]]
 
 const SoulMover := preload("res://dev/soul_look/soul_mover.gd")
 const SoulVisual := preload("res://src/entities/player/soul_visual.gd")

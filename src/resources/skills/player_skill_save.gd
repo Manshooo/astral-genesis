@@ -1,5 +1,6 @@
 class_name PlayerSkillSave
 extends Resource
+## Сохранение одного дерева, включая прогресс между забегами. [[Прокачка]]
 
 ## id навыка -> текущий ранг
 @export var ranks: Dictionary = {}
@@ -11,3 +12,8 @@ extends Resource
 @export var condition_progress: Dictionary = {}
 ## Для CAPTURE_KINDS: виды тел, уже зачтённые условию; прогресс — размер списка (отдельный счётчик разошёлся бы).
 @export var condition_seen: Dictionary = {}
+
+
+## Глубокая копия отделяет и словари, и вложенные списки уже захваченных видов.
+func snapshot() -> PlayerSkillSave:
+	return duplicate(true) as PlayerSkillSave

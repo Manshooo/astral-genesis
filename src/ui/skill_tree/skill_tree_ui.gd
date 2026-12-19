@@ -1,6 +1,4 @@
-## res://src/ui/skill_tree/skill_tree_ui.gd
-## Экран навыков «Отголосок» (§9 «Меню — спека»): нейросеть слева (UI_SkillGraph), карточка справа (UI_SkillCard), кошелёк сверху, вкладки «Душа» и «Архитектор». Экран держит то, что им знать незачем: какое дерево на
-## вкладке, сколько валюты, кто тратит. Обе вкладки с любой точки входа (решение 02.10); вкладка Архитектора — после первой встречи с ним.
+## Переключает деревья навыков и обновляет экран после покупки. [[Прокачка]]
 class_name SkillTreeUI
 extends UI_MenuScreen
 
@@ -16,41 +14,37 @@ const UNLOCK_EVENT := "event:/ui/skill_unlock"
 @onready var _tab_soul: BaseButton = %TabSoul
 @onready var _tab_architect: BaseButton = %TabArchitect
 
-## Вкладки: [{ manager, tree, wallet_key, no_money_key, thousands, sign }].
-var _tabs: Array[Dictionary] = []
+class Tab:
+	var manager: SkillProgression
+	var tree: RS_SkillTree
+
+	func _init(progression: SkillProgression, data: RS_SkillTree) -> void:
+		manager = progression
+		tree = data
+
+
+var _tabs: Array[Tab] = []
 var _tab := -1
 var _toast_tween: Tween
 
 
-## Открыть экран на дереве tree_data с прокачкой skill_manager; вторая вкладка — другое дерево игры; подставной менеджер (проверки) получает одну.
-func setup(skill_manager, tree_data: RS_SkillTree) -> void:
+func setup(skill_manager: SkillProgression, tree_data: RS_SkillTree) -> void:
 	_tabs.clear()
-	var architect: bool = skill_manager == ArchitectManager
-	var soul_tab := _soul_tab(SkillManager if architect else skill_manager,
-			SkillManager.SKILL_TREE if architect else tree_data)
-	var architect_tab := _architect_tab(ArchitectManager, ArchitectManager.SKILL_TREE if not architect else tree_data)
-	_tabs.append(soul_tab)
-	var stub: bool = skill_manager != SkillManager and not architect
-	if not stub and (architect or ArchitectManager.is_met()):
-		_tabs.append(architect_tab)
+	var architect := skill_manager == ArchitectManager
+	if architect:
+		_tabs.append(Tab.new(SkillManager, SkillManager.SKILL_TREE))
+		_tabs.append(Tab.new(skill_manager, tree_data))
+	else:
+		_tabs.append(Tab.new(skill_manager, tree_data))
+		if skill_manager == SkillManager and ArchitectManager.is_met():
+			_tabs.append(Tab.new(ArchitectManager, ArchitectManager.SKILL_TREE))
 	_tab_soul.visible = _tabs.size() > 1
 	_tab_architect.visible = _tabs.size() > 1
 	_tab_soul.pressed.connect(_switch_tab.bind(0))
 	_tab_architect.pressed.connect(_switch_tab.bind(1))
 	_graph.skill_selected.connect(_on_skill_selected)
 	_card.unlock_requested.connect(_on_unlock_requested)
-	_switch_tab(1 if architect and _tabs.size() > 1 else 0)
-
-
-func _soul_tab(manager, tree: RS_SkillTree) -> Dictionary:
-	return {"manager": manager, "tree": tree, "wallet_key": "SKILL_POINTS",
-			"no_money_key": "SKILL_NO_POINTS", "thousands": false, "sign": false}
-
-
-## Эссенция считается тысячами (§10, SKILL_THOUSANDS); дерево Архитектора растёт на знаке комплекса.
-func _architect_tab(manager, tree: RS_SkillTree) -> Dictionary:
-	return {"manager": manager, "tree": tree, "wallet_key": "ARCHITECT_ESSENCE",
-			"no_money_key": "SKILL_NO_ESSENCE", "thousands": true, "sign": true}
+	_switch_tab(1 if architect else 0)
 
 
 func _switch_tab(index: int) -> void:
@@ -65,8 +59,8 @@ func _switch_tab(index: int) -> void:
 	var tab := _tabs[index]
 	(_tab_soul if index == 0 else _tab_architect).button_pressed = true
 	tab.manager.skill_unlocked.connect(_on_skill_unlocked)
-	_wallet_label.text = tr(tab.wallet_key)
-	_graph.setup(tab.manager, tab.tree, tab.sign)
+	_wallet_label.text = tr(tab.tree.wallet_key)
+	_graph.setup(tab.manager, tab.tree, tab.manager == ArchitectManager)
 	_refresh_wallet()
 	var first := _graph.default_selection()
 	if first != &"":
@@ -77,7 +71,7 @@ func _switch_tab(index: int) -> void:
 func _disconnect_manager() -> void:
 	if _tab < 0:
 		return
-	var manager = _tabs[_tab].manager
+	var manager := _tabs[_tab].manager
 	if manager.skill_unlocked.is_connected(_on_skill_unlocked):
 		manager.skill_unlocked.disconnect(_on_skill_unlocked)
 
@@ -91,10 +85,7 @@ func _show_card(id: StringName) -> void:
 	var def: RS_SkillDefinition = tab.tree.get_definition(id)
 	if def == null:
 		return
-	var currency := UI_SkillCard.Currency.new()
-	currency.cost_text = _amount_text
-	currency.no_money_key = tab.no_money_key
-	_card.show_skill(def, tab.tree, tab.manager, currency)
+	_card.show_skill(def, tab.tree, tab.manager)
 
 
 func _on_unlock_requested(id: StringName) -> void:
@@ -114,17 +105,8 @@ func _on_skill_unlocked(id: StringName, new_rank: int) -> void:
 
 
 func _refresh_wallet() -> void:
-	_wallet_value.text = _amount_text(_tabs[_tab].manager.save.skill_points)
-
-
-## Число валюты для кошелька и цены; эссенция с тысячи — «12,4 тыс.» (запятая по языку — часть числа).
-func _amount_text(amount: int) -> String:
-	if not _tabs[_tab].thousands or amount < 1000:
-		return str(amount)
-	var value := "%.1f" % (amount / 1000.0)
-	if TranslationServer.get_locale().begins_with("ru"):
-		value = value.replace(".", ",")
-	return tr("SKILL_THOUSANDS") % value
+	var tab := _tabs[_tab]
+	_wallet_value.text = tab.tree.amount_text(tab.manager.save.skill_points)
 
 
 func _flash(label: Label) -> void:

@@ -1,10 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Обстановка комнаты по сиду (RoomDressing, PlaceSetting, PropJitter) на столовой. Ломается молча: два напитка на
-## подносе или чайная ложка при стакане не роняют ничего, поднос, свесившийся со стола, висит в воздухе, а
-## обстановка, зависящая от чего-то кроме сида, переставляет стулья при каждом входе в слой.
-## Зоны перед сокетами и footprint после обстановки сверяет room_shell_check (хозяин этого правила).
-##
-## Запускать: godot --headless dev/room_dressing_check.tscn
+## Воспроизводимость обстановки столовой и совместимость предметов на подносе. [[Цикл забега]]
 
 const ROOM := "res://src/levels/procedural/rooms/canteen/canteen_room.tscn"
 const SETTING := "res://src/levels/procedural/rooms/canteen/place_setting.tscn"

@@ -1,4 +1,3 @@
-## res://src/grid/square_grid_topology.gd
 ## Квадратная сетка: четыре стороны у каждой клетки, соседи по осям X и Z.
 @tool
 class_name SquareGridTopology

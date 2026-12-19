@@ -1,5 +1,4 @@
-# res://src/ui/skill_tree/requirement_row.gd
-## Строка требования в карточке навыка (§9 «Меню — спека»): выполненное — сиреневый кружок, нет — пунктирный, подпись приглушена. Устройство — requirement_row.tscn (instantiate()), отметка рисуется в _draw.
+## Показывает условие покупки навыка и отмечает его выполнение. [[Прокачка]]
 class_name UI_RequirementRow
 extends HBoxContainer
 

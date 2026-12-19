@@ -1,4 +1,3 @@
-# res://src/ui/menu/key_hint_button.gd
 ## Подсказка клавиши в углу — «[Esc] Назад» — и кнопка заодно. Скобки и клавиша отдельными подписями (как UI_ThoughtLine). Esc не из настроек: pause_game не переназначается (REBINDABLE_ACTIONS),
 ## OS.get_keycode_string назвал бы её «Escape». Устройство — key_hint_button.tscn (instantiate(), не .new()); отступ повторяет поля StyleBox «MenuHintButton» (10 × 6).
 class_name UI_KeyHintButton

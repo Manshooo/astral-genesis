@@ -3,15 +3,8 @@
     Прогоняет headless sanity-check'и Astral Genesis и печатает единый вердикт.
 
 .DESCRIPTION
-    Оборачивает dev-сценарии в консистентный CI-подобный запуск: любой
-    dev/*_check.tscn (abilities_check, stat_modifiers_check, …)
-    подхватывается АВТОМАТИЧЕСКИ — он сам печатает ok/FAIL по каждому ассерту и
-    выходит нужным кодом (см. SKILL.md, §«Как писать проверку»). Ничего
-    регистрировать вручную не нужно — новый файл с этим суффиксом подхватится сам
-    при следующем прогоне.
-
-    Прогон не подменяет ручной плейтест — см. SKILL.md, раздел
-    «Чек-лист ручного плейтеста».
+    Набор All находит все dev/*_check.tscn. Smoke запускает короткий набор CI.
+    Каждая сцена работает в отдельном процессе. См. вики «Проверки».
 
 .PARAMETER GodotPath
     Путь к Godot-исполняемому файлу. По умолчанию — переменная окружения GODOT
@@ -51,8 +44,6 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Раннер лежит в dev/, рядом с самими проверками: один раннер на разработчика и
-# CI. Раньше он жил в папке скилла gameplay-testing, и CI было нечем его звать.
 function Find-RepoRoot {
     $dir = Split-Path -Parent $PSScriptRoot
     if (-not (Test-Path (Join-Path $dir "project.godot"))) {
@@ -63,10 +54,6 @@ function Find-RepoRoot {
 
 $RepoRoot = Find-RepoRoot
 
-# Все dev/*_check.tscn — это и есть регистр: имя файла по шаблону из
-# SKILL.md уже значит «самостоятельный ассерт-сценарий», отдельного списка не
-# нужно. Обнаруживаем каждый раз заново, а не храним статически, — иначе
-# ровно этот файл снова разойдётся с dev/ при следующем новом сценарии.
 function Get-GenericChecks {
     Get-ChildItem (Join-Path $RepoRoot "dev") -Filter "*_check.tscn" -ErrorAction SilentlyContinue |
         Sort-Object Name |
@@ -111,15 +98,9 @@ if (-not $SkipSubmoduleCheck) {
 
 $overallFail = $false
 
-function Run-GenericCheck([string]$Name) {
+function Invoke-SceneCheck([string]$Name) {
     Write-Host "`n=== $Name ==="
-    # Вывод Godot обязательно захватывать, а не пускать в поток успеха функции:
-    # иначе `return $false` возвращается вместе со всеми напечатанными строками,
-    # вызывающий получает непустой массив, `-not $array` даёт $false — и провал
-    # проверки не засчитывается. Так молча терялся КАЖДЫЙ упавший *_check.
-    # --quit-after считает кадры ОТРИСОВКИ, а не физики: в headless их выходит в
-    # разы больше, чем физкадров, поэтому запас берётся щедрый. Упереться в него
-    # всё равно можно, и это молчаливый провал — см. проверку итоговой строки ниже.
+    # Вывод в поток успеха превратил бы $false в непустой массив, который PowerShell считает истинным.
     $output = & $GodotPath --headless --path $RepoRoot "res://dev/$Name.tscn" --quit-after 6000 2>&1
     $code = $LASTEXITCODE
     $output | ForEach-Object { Write-Host $_ }
@@ -127,27 +108,22 @@ function Run-GenericCheck([string]$Name) {
         Write-Host "FAIL: $Name вышел с кодом $code (см. вывод выше — строки 'FAIL')" -ForegroundColor Red
         return $false
     }
-    # Оборванная проверка выходит с НУЛЁМ: до `get_tree().quit()` она не дошла,
-    # движок закрылся сам по --quit-after. По коду возврата это неотличимо от
-    # успеха, поэтому итоговую строку проверка обязана напечатать сама — её
-    # отсутствие и есть признак обрыва.
-    $summary = $output | Select-String -Pattern "=== ИТОГ:" -SimpleMatch | Select-Object -Last 1
-    if (-not $summary) {
-        Write-Host "FAIL: $Name не напечатал итоговую строку — прогон оборван, а не пройден" -ForegroundColor Red
+    # --quit-after возвращает 0 даже при обрыве. Смена сцены тоже может затереть код выхода.
+    $summaries = @($output | Select-String -Pattern "=== ИТОГ:" -SimpleMatch)
+    if ($summaries.Count -ne 1 -or $summaries[0].Line -notmatch '^=== ИТОГ: ок=(\d+), провалов=(\d+) ===$') {
+        Write-Host "FAIL: $Name — ожидалась одна полная итоговая строка" -ForegroundColor Red
         return $false
     }
-    # Код 0 при провалах тоже бывает: проверка, чей сценарий сменил сцену
-    # (change_scene_to_file) до её собственного quit(), выходит с кодом того,
-    # кто закрыл движок последним. Итоговая строка при этом честная — ей и верим.
-    if ($summary.Line -match "провалов=([1-9]\d*)") {
-        Write-Host "FAIL: $Name — провалов $($Matches[1]) при коде выхода 0" -ForegroundColor Red
+    if ([int]$Matches[1] -eq 0 -or [int]$Matches[2] -ne 0) {
+        Write-Host "FAIL: $Name — $($summaries[0].Line)" -ForegroundColor Red
         return $false
     }
     Write-Host "OK: $Name — все ассерты прошли." -ForegroundColor Green
     return $true
 }
 
-$genericChecks = Get-GenericChecks
+$genericChecks = @(Get-GenericChecks)
+if ($genericChecks.Count -eq 0) { throw "В dev/ нет проверок." }
 
 if ($Check -eq "All") {
     $checksToRun = $genericChecks
@@ -172,7 +148,7 @@ if ($Check -eq "All") {
 }
 
 foreach ($name in $checksToRun) {
-    if (-not (Run-GenericCheck $name)) { $overallFail = $true }
+    if (-not (Invoke-SceneCheck $name)) { $overallFail = $true }
 }
 
 Write-Host ""

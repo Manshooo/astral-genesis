@@ -1,4 +1,3 @@
-# res://src/systems/gameplay/s_footsteps.gd
 # Группа "gameplay". Озвучивает ходьбу через byProd тем способом, каким собрано событие (C_Footsteps.Playback): разовый звук на шаг или петля с темпом.
 # Скорость и «на земле» — из C_Velocity (фактические, пишет S_Movement), запросов к space-state нет. Вики: [[Звук]] §3.
 class_name S_Footsteps
