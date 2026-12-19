@@ -1,19 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Проверка навигации и обнаружения врага (S_EnemyAI, LayerNavigation, C_EnemyAI):
-## враг замечает игрока только если видит — в конусе, без стены на луче, — помнит,
-## где видел его последний раз, и доходит до игрока ПО НАВМЕШУ там, где по прямой
-## упрётся в препятствие.
-##
-## Арена — настоящая коллизия на слое static_colliders (пол и стенки из
-## StaticBody3D): навмеш запекается тем же LayerNavigation, что и в игре, из неё же.
-## Низкая стенка (1 м) не закрывает обзор (глаза на 1.6 м), но не пускает ногами, —
-## это «игрок за углом» с открытой линией видимости: враг его видит и обязан
-## обойти. Высокая (3 м) закрывает и то и другое — это «за стеной».
-##
-## Ломается всё тихо: враг, который «замечает» сквозь стену, и враг, который
-## упёрся в угол, выглядят в логе одинаково — просто стоят или идут не туда.
-##
-## Запускать: godot --headless dev/enemy_nav_check.tscn
+## Обнаружение и преследование игрока на навигационных картах слоя. [[Захват тела]]
 
 const PLAYER_SCENE := "res://src/entities/player/e_player.tscn"
 const ENEMY_SCENE := "res://src/entities/enemy/e_enemy.tscn"
@@ -45,15 +31,11 @@ var _player_node: Node3D
 var _arena: Node3D
 var _nav := LayerNavigation.new()
 
-var _save_backup := PackedByteArray()
-var _had_save := false
 var _save_object: RS_WorldSave
 var _base_config: RS_WorldGenConfig
 
 
 func _ready() -> void:
-	_save_backup = FileAccess.get_file_as_bytes(WorldSave.SAVE_PATH)
-	_had_save = not _save_backup.is_empty()
 	_save_object = WorldSave.save
 	_base_config = GameConfig.config.world_gen
 
@@ -612,7 +594,7 @@ func _on_floor_under_beam(point: Vector3) -> bool:
 
 
 ## Спавн слоя запекает навмеш, снос — снимает, а перебитый запекание не оставляет
-## региона от прошлого слоя. Сид и ручки — как в corridor_spawn_check.
+## региона от прошлого слоя.
 func _check_real_layer() -> void:
 	_world.remove_entity(_player)
 	if is_instance_valid(_player):
@@ -684,10 +666,3 @@ func _check_real_layer() -> void:
 func _restore() -> void:
 	GameConfig.config.world_gen = _base_config
 	WorldSave.save = _save_object
-	if _had_save:
-		var file := FileAccess.open(WorldSave.SAVE_PATH, FileAccess.WRITE)
-		if file:
-			file.store_buffer(_save_backup)
-			file.close()
-	elif FileAccess.file_exists(WorldSave.SAVE_PATH):
-		DirAccess.remove_absolute(WorldSave.SAVE_PATH)

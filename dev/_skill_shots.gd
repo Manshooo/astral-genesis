@@ -28,7 +28,7 @@ func _ready() -> void:
 	(bg.find_child("MainMenuUi", true, false) as Control).hide()
 	UIManager.enabled = true
 	await _wait(0.5)
-	UIManager.open_skill_tree(SkillManager, SkillManager.SKILL_TREE)
+	UIManager.open_skill_tree(SkillManager)
 	await _wait(1.0)
 	await _shot("10_skills_%s" % tag)
 

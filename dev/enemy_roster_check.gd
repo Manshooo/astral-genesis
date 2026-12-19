@@ -1,19 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Проверка ростера врагов по слоям и существа L5 (карточка «Игровой цикл — от и
-## до», §2 и §10 П0 п. 1/5): маркеры спавна в комнатах, бросок по сиду, состав по
-## глубинам, сопротивление L5.
-##
-## Ломается всё это тихо: ростер, отдающий не тех врагов, бросок, зависящий от
-## общего ГСЧ, маркер внутри стены или множитель урона не в ту сторону ничем не
-## бросают ошибку — игра просто становится другой. Поэтому проверяется поведение:
-## тот же слой даёт тех же врагов на тех же местах, на каждой глубине встаёт тот,
-## кто положен по карточке, удар слабого тела по L5 слабеет, а удар другого L5 —
-## нет, и маркер стоит на полу, а не в стене.
-##
-## Настоящий RunManager: слой собирается стримером, как в игре. Сейв разработчика
-## снимается и возвращается (mark_body_consumed и контрольные точки пишут в
-## user://).
-## Запускать: godot --headless dev/enemy_roster_check.tscn
+## Состав врагов по слоям, спавн по сиду и судьба трупов при загрузке. [[Цикл забега]]
 
 const RUN_SEED := 424242
 const HOUND_ENEMY := "res://src/entities/enemy/e_enemy_hound.tscn"
@@ -38,15 +24,11 @@ const NO_ENEMY_ROOMS: Array[String] = [
 	"res://src/levels/procedural/rooms/stairs/stairs_2x2x2.tscn",
 ]
 
-var _save_backup := PackedByteArray()
-var _had_save := false
 var _save_object: RS_WorldSave
 var _roster: RS_EnemyRoster
 
 
 func _ready() -> void:
-	_save_backup = FileAccess.get_file_as_bytes(WorldSave.SAVE_PATH)
-	_had_save = not _save_backup.is_empty()
 	_save_object = WorldSave.save
 	_roster = RS_EnemyRoster.current()
 
@@ -511,12 +493,3 @@ func _check_markers_on_floor() -> void:
 
 func _restore() -> void:
 	WorldSave.save = _save_object
-	if _had_save:
-		var file := FileAccess.open(WorldSave.SAVE_PATH, FileAccess.WRITE)
-		if file:
-			file.store_buffer(_save_backup)
-			file.close()
-	else:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(WorldSave.SAVE_PATH))
-	_check("сейв разработчика возвращён на место",
-		FileAccess.get_file_as_bytes(WorldSave.SAVE_PATH) == _save_backup, "")

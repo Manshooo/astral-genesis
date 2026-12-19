@@ -49,10 +49,6 @@ THOUGHT_BODY_HOUND,"Цепь, клетка, железо. Наверху пах�
 THOUGHT_BODY_SCIENTIST,"Пропуск третьего уровня. Лифт не работает — значит, лестницы.","Level three pass. The lift is dead — stairs, then."
 THOUGHT_BODY_SOLDIER,"Приказ был держать периметр. Периметр — наверху.","The order was to hold the perimeter. The perimeter is upstairs."
 ARCHITECT_PROMPT,Архитектор,Architect
-ARCHITECT_POINTS,Эссенция: %d,Essence: %d
-ARCHITECT_ESSENCE_ONE,эссенция,essence
-ARCHITECT_ESSENCE_FEW,эссенции,essence
-ARCHITECT_ESSENCE_MANY,эссенций,essence
 ARCHITECT_BRANCH_KNOWLEDGE,Знание,Knowledge
 ARCHITECT_BRANCH_LAYOUT,Раскладка,Layout
 ARCHITECT_MAP,Карта комплекса,Complex map

@@ -1,7 +1,4 @@
-# res://src/autoloads/skill_progression.gd
-# Машинерия прокачки (ранги, цена, требования, валюта и её сейв) на любое дерево: SkillManager
-# качает БФЖ, ArchitectManager — мир. Валюта дерева лежит в PlayerSkillSave.skill_points;
-# как её назвать игроку, решают данные дерева. Вики: [[Захват тела]] (дерево навыков).
+# Покупка рангов и прогресс условий для души и Архитектора. [[Прокачка]]
 class_name SkillProgression
 extends Node
 
@@ -33,78 +30,62 @@ func _ready() -> void:
 	save = _load()
 
 
-## Текущий ранг навыка (0, если ещё не прокачан).
 func get_rank(id: StringName) -> int:
 	return save.ranks.get(id, 0)
 
 
-## Выполнены ли ВСЕ требования. Отдельно от can_unlock: «дошёл до ветки» (показывать ли карточку)
-## и «может купить сейчас» (кнопка) — иначе доступный навык прятался бы, когда кончились очки.
+## Видимость навыка не зависит от остатка валюты.
 func requirements_met(id: StringName) -> bool:
-	var def := SKILL_TREE.get_definition(id)
-	if def == null:
+	return _meets_all(SKILL_TREE.get_definition(id))
+
+
+func _meets_all(definition: RS_SkillDefinition, preview: bool = false) -> bool:
+	if definition == null:
 		return false
-	for req in def.requires:
-		if not _requirement_met(req):
+	for req in definition.requires:
+		if not requirement_met(req, preview):
 			return false
 	return true
 
 
-## Можно ли навык вообще брать: видно изученное и следующее доступное, на шаг дальше — серая
-## карточка (is_previewed), остальное не существует. Изученный виден всегда, даже если требования
-## задним числом перестали выполняться.
+## Изученный навык остаётся видимым даже после изменения требований в данных.
 func is_revealed(id: StringName) -> bool:
 	if get_rank(id) > 0:
 		return true
 	return requirements_met(id)
 
 
-## Показать как «следующий шаг»: ровно ОДИН шаг за границу открытого. Требование «почти выполнено»,
-## только если его цель уже показана — иначе условие «ранг >= 1 - 1» засветило бы всю ветку.
 func is_previewed(id: StringName) -> bool:
-	if is_revealed(id):
-		return false
-	var def := SKILL_TREE.get_definition(id)
-	if def == null:
-		return false
-	for req in def.requires:
-		if not _requirement_within_one_step(req):
-			return false
-	return true
+	var definition := SKILL_TREE.get_definition(id)
+	return get_rank(id) == 0 and not _meets_all(definition) and _meets_all(definition, true)
 
 
-## Может ли игрок прокачать навык дальше прямо сейчас.
 func can_unlock(id: StringName) -> bool:
-	var def := SKILL_TREE.get_definition(id)
-	if def == null:
+	return _purchase_price(id) >= 0
+
+
+## Отрицательное значение означает отказ. Нулевая цена допустима.
+func _purchase_price(id: StringName) -> int:
+	var definition := SKILL_TREE.get_definition(id)
+	if definition == null:
 		push_warning("%s: неизвестный навык '%s'" % [name, id])
-		return false
-
-	var current_rank := get_rank(id)
-	var cost := def.cost_for_next_rank(current_rank)
-	if cost == -1:
-		return false  # уже максимальный ранг
-
-	if save.skill_points < cost:
-		return false
-
-	return requirements_met(id)
+		return -1
+	var price := definition.cost_for_next_rank(get_rank(id))
+	if price < 0 or price > save.skill_points or not _meets_all(definition):
+		return -1
+	return price
 
 
-## Пытается прокачать навык на 1 ранг. Возвращает true при успехе.
 func unlock(id: StringName) -> bool:
-	if not can_unlock(id):
+	var price := _purchase_price(id)
+	if price < 0:
 		return false
-
-	var def := SKILL_TREE.get_definition(id)
-	var current_rank := get_rank(id)
-	var cost := def.cost_for_next_rank(current_rank)
-
-	save.skill_points -= cost
-	save.ranks[id] = current_rank + 1
+	var next_rank := get_rank(id) + 1
+	save.skill_points -= price
+	save.ranks[id] = next_rank
 	_save()
 
-	skill_unlocked.emit(id, current_rank + 1)
+	skill_unlocked.emit(id, next_rank)
 	skills_changed.emit()
 	return true
 
@@ -236,32 +217,21 @@ func _set_progress(
 	skills_changed.emit()
 
 
-func _requirement_met(req: RS_SkillRequirement) -> bool:
+## В предпросмотре допускается один недостающий ранг, но цель уже должна быть видна.
+func requirement_met(req: RS_SkillRequirement, preview: bool = false) -> bool:
+	if req == null:
+		return false
+	var threshold := req.min_value - int(preview)
 	match req.type:
 		RS_SkillRequirement.Type.SKILL_RANK:
-			return get_rank(req.target_skill) >= req.min_value
+			return get_rank(req.target_skill) >= threshold and (not preview or is_revealed(req.target_skill))
 		RS_SkillRequirement.Type.BRANCH_TOTAL_RANKS:
 			var total := 0
-			for skill_def in SKILL_TREE.get_branch_skills(req.target_branch):
-				total += get_rank(skill_def.id)
-			return total >= req.min_value
-	return false
-
-
-## Требованию не хватает одного шага — для is_previewed.
-func _requirement_within_one_step(req: RS_SkillRequirement) -> bool:
-	match req.type:
-		RS_SkillRequirement.Type.SKILL_RANK:
-			if not is_revealed(req.target_skill):
-				return false
-			return get_rank(req.target_skill) >= req.min_value - 1
-		RS_SkillRequirement.Type.BRANCH_TOTAL_RANKS:
-			var total := 0
-			var any_revealed := false
-			for skill_def in SKILL_TREE.get_branch_skills(req.target_branch):
-				total += get_rank(skill_def.id)
-				any_revealed = any_revealed or is_revealed(skill_def.id)
-			return any_revealed and total >= req.min_value - 1
+			var visible_target := not preview
+			for skill in SKILL_TREE.get_branch_skills(req.target_branch):
+				total += get_rank(skill.id)
+				visible_target = visible_target or is_revealed(skill.id)
+			return visible_target and total >= threshold
 	return false
 
 
@@ -275,12 +245,5 @@ func _load() -> PlayerSkillSave:
 	return loaded if loaded else _fresh_save()
 
 
-## Чистый сейв из дефолтного ресурса. Словари копируются ОТДЕЛЬНО: duplicate() отдаёт тот же
-## Dictionary, и первая покупка писала бы ранги в общий дефолт.
 func _fresh_save() -> PlayerSkillSave:
-	var fresh := DEFAULT_SAVE.duplicate()
-	fresh.ranks = DEFAULT_SAVE.ranks.duplicate()
-	# Прогресс условий — тот же Dictionary по ссылке.
-	fresh.condition_progress = DEFAULT_SAVE.condition_progress.duplicate(true)
-	fresh.condition_seen = DEFAULT_SAVE.condition_seen.duplicate(true)
-	return fresh
+	return DEFAULT_SAVE.snapshot()

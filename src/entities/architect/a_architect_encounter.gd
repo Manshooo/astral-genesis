@@ -12,4 +12,4 @@ func execute(_entity: Entity, _interactor: Node = null) -> void:
 		# В разбивку сводки забега: эссенция приходит из нескольких источников.
 		RunStats.credit(RS_RunStats.ESSENCE_ARCHITECT, reward)
 	ArchitectManager.mark_met()
-	UIManager.open_skill_tree(ArchitectManager, ArchitectManager.SKILL_TREE)
+	UIManager.open_skill_tree(ArchitectManager)

@@ -1,19 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Проверка модели «возможность = компонент»: что умеет душа сама, что приходит с
-## телом, что засыпает во плоти и что просыпается обратно.
-## Запускать: godot --headless dev/abilities_check.tscn
-##
-## Берём НАСТОЯЩИЙ e_player.tscn: возможности души авторены в его сцене
-## (component_resources), и на заглушке-Entity проверять было бы нечего.
-##
-## Проверка ПИШЕТ в user://skills.tres, хотя про навыки в ней ни слова:
-## добровольный выход из тела, выжатого на половину и больше, — это «Чистый
-## выход» (O_ExpelFromBody._settle_lifespan), и он начисляет очко через
-## SkillManager.add_skill_points, который сразу сохраняет. Так выходит из тела
-## раздел 6: трейты там надеваются в обход on_worn, C_BodyDecay.remaining
-## остаётся нулём, и выход считается выжатым до дна. Поэтому сейв навыков на
-## время прогона подменяется копией, а файл в конце возвращается байт в байт —
-## как сейв мира в run_stats_check.
+## Доступность движения, прыжка и фазирования при смене тела. [[Захват тела]]
 
 const PLAYER_SCENE := "res://src/entities/player/e_player.tscn"
 ## Ростовое тело: ходит и прыгает.
@@ -21,23 +7,8 @@ const WALKER_SCENE := "res://src/entities/body/e_body_walker.tscn"
 ## Тело другой высоты — им проверяется пересадка тело→тело.
 const CRAWLER_SCENE := "res://src/entities/body/e_body_crawler.tscn"
 
-## Сейв навыков разработчика на момент старта: и объект в памяти, и байты файла.
-## Объект — чтобы очко не осело в SkillManager на остаток процесса, байты — чтобы
-## файл вернулся ровно тем же, а не пересохранённым заново.
-var _original_skill_save: PlayerSkillSave
-var _skill_save_backup := PackedByteArray()
-var _had_skill_save := false
-
 
 func _ready() -> void:
-	# ДО мира и систем: любое начисление после этой точки уже писало бы на диск.
-	_skill_save_backup = FileAccess.get_file_as_bytes(SkillManager.SAVE_PATH)
-	_had_skill_save = not _skill_save_backup.is_empty()
-	_original_skill_save = SkillManager.save
-	SkillManager.save = _original_skill_save.duplicate()
-	# duplicate() не копирует Dictionary — без этого ранги остались бы общими.
-	SkillManager.save.ranks = _original_skill_save.ranks.duplicate()
-
 	var world := _new_world()
 
 	# Полный набор систем группы "physics", как в world.tscn: проверка про то,
@@ -48,8 +19,7 @@ func _ready() -> void:
 		S_Movement.new(),
 	])
 
-	# Опрос ввода — отдельной группой: крутит её только _check_blocked_input.
-	_add_systems(world, "input", [S_PlayerInput.new()])
+	_add_systems(world, "input", [S_PlayerInput.new(), S_InteractInput.new()])
 
 	world.add_observer(O_ExpelFromBody.new())
 	world.add_observer(O_BodyVisual.new())
@@ -58,23 +28,8 @@ func _ready() -> void:
 
 	await _run(world)
 	_check_blocked_input()
-	_restore_skill_save()
 
 	_finish()
-
-
-## Возвращает сейв навыков разработчика ровно таким, каким он был до прогона.
-func _restore_skill_save() -> void:
-	SkillManager.save = _original_skill_save
-	if _had_skill_save:
-		var file := FileAccess.open(SkillManager.SAVE_PATH, FileAccess.WRITE)
-		if file:
-			file.store_buffer(_skill_save_backup)
-			file.close()
-	else:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SkillManager.SAVE_PATH))
-	_check("сейв навыков разработчика возвращён на место",
-		FileAccess.get_file_as_bytes(SkillManager.SAVE_PATH) == _skill_save_backup, "")
 
 
 ## Под блокирующим экраном (C_UIBlocked) «ничего не нажато» держит сам источник
@@ -82,7 +37,7 @@ func _restore_skill_save() -> void:
 ## сохранило бы старую скорость, — поэтому зажатое до открытия экрана направление
 ## и бег обязаны отпускаться в S_PlayerInput, а не где-то снаружи.
 func _check_blocked_input() -> void:
-	var player := ECS.world.query.with_all([C_PlayerInput]).execute_one()
+	var player := E_Player.find()
 	var inp := player.get_component(C_PlayerInput) as C_PlayerInput
 	player.add_component(C_UIBlocked.new())
 	inp.move_direction = Vector3.FORWARD
@@ -95,6 +50,27 @@ func _check_blocked_input() -> void:
 		"направление %s, бег %s, взгляд %s" % [inp.move_direction, inp.sprint_held, inp.mouse_delta]
 	)
 	player.remove_component(C_UIBlocked)
+
+
+func _check_interaction(world: World) -> void:
+	var target := E_InteractableObject.new()
+	var calls: Array[Entity] = []
+	target.interacted.connect(func(entity: Entity) -> void: calls.append(entity))
+	target.component_resources = [C_Interactable.new(), C_Highlighted.new()]
+	world.add_entity(target)
+	var interaction := target.get_component(C_Interactable) as C_Interactable
+	for requires_body in [true, false]:
+		interaction.requires_body = requires_body
+		Input.action_press(&"interact")
+		ECS.process(0.016, "input")
+		Input.action_release(&"interact")
+		_check("действие не меняет мир внутри обхода GECS", calls.is_empty())
+		await get_tree().process_frame
+		if requires_body:
+			_check("без тела механизм не срабатывает", calls.is_empty())
+		else:
+			_check("доступное действие срабатывает один раз после обхода", calls == [target])
+	world.remove_entity(target)
 
 
 func _run(world: World) -> void:
@@ -116,6 +92,7 @@ func _run(world: World) -> void:
 	_check("призрак проходит сквозь решётки", player.has_component(C_Phasing), "")
 	_check("призрак не ходит", not player.has_component(C_Walk), "")
 	_check("призраку нечем прыгать", not player.has_component(C_Jump), "")
+	await _check_interaction(world)
 
 	# --- 2. Во плоти возможности души засыпают -----------------------------
 	var walker := _spawn_body(world, WALKER_SCENE, Vector3(6.0, 0.0, 0.0))
@@ -287,8 +264,7 @@ func _run(world: World) -> void:
 	add_child(floor_node)
 	await _physics(20)  # дать телу осесть на пол
 
-	# Сам прыжок с пола после гравитации сверяют movement_check (вся цепочка
-	# систем у стены) и system_order_check (порядок deps()); здесь пол нужен бегу.
+	# Пол здесь нужен для проверки бега.
 	var body_node := player as Node as CharacterBody3D
 	_check("во плоти стоим на полу", body_node.is_on_floor(), str(player.global_position))
 
@@ -513,13 +489,3 @@ func _run(world: World) -> void:
 		message.shown_text()
 	)
 	hud.queue_free()
-
-
-func _spawn_body(world: World, path: String, at: Vector3) -> Entity:
-	# Entity наследует Node, поэтому до Node3D — через двойной каст, как в
-	# S_BodySnatch._embody.
-	var body := (load(path) as PackedScene).instantiate() as Entity
-	(body as Node as Node3D).position = at
-	world.add_entity(body)
-	body.add_component(C_SnatchTargeted.new())
-	return body

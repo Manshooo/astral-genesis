@@ -1,16 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Проверка простого поведения врага (S_EnemyAI): вне радиуса аггро стоит, в
-## радиусе — реально идёт (тот самый CharacterBody3D, а не StaticBody3D, как у
-## E_Body — иначе S_Walk/S_Movement его не двигают), в упор бьёт с кулдауном
-## (не каждый кадр), бестелесную душу не замечает вовсе, а «тело забрал враг»
-## не тупик — уже отлаженный O_ExpelFromBody выбрасывает игрока обратно в
-## призрака. Плюс регресс-проверка на баг, найденный живым прогоном: враг
-## обязан ходить через C_EnemyInput, а НЕ C_PlayerInput — второй такой
-## компонент в мире ломает добрый десяток мест (RunManager.travel_to,
-## S_InteractionDetector, HUD), которые находят «игрока» просто по наличию
-## C_PlayerInput. И второй такой регресс: враг под комнатой, повёрнутой на любую
-## четверть оборота, идёт к цели, а не мимо неё (базис хода в S_Walk — мировой).
-## Запускать: godot --headless dev/enemy_ai_check.tscn
+## Реакция противника на игрока, движение, атака и смерть. [[Захват тела]]
 
 const PLAYER_SCENE := "res://src/entities/player/e_player.tscn"
 const WALKER_SCENE := "res://src/entities/body/e_body_walker.tscn"
@@ -304,15 +293,6 @@ func _xz_distance(a: Node3D, b: Node3D) -> float:
 	return Vector2(a.global_position.x, a.global_position.z).distance_to(
 		Vector2(b.global_position.x, b.global_position.z)
 	)
-
-
-func _spawn_body(world: World, path: String, at: Vector3) -> Entity:
-	# Entity наследует Node, поэтому до Node3D — через двойной каст.
-	var body := (load(path) as PackedScene).instantiate() as Entity
-	(body as Node as Node3D).position = at
-	world.add_entity(body)
-	body.add_component(C_SnatchTargeted.new())
-	return body
 
 
 ## Тем же тактом дёргает группу "gameplay" — S_Health в ней должен успеть

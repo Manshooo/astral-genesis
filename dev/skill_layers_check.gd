@@ -1,46 +1,36 @@
 extends "res://dev/check_harness.gd"
-## Проверка слоёв нейросети навыков (§9 «Меню — спека»): подпись ветки видна
-## ровно там, где у ветки есть показанные нейроны, и берётся из данных; синапс
-## есть на каждое показанное требование и на каждый корень (от ядра), упирается
-## в края нейронов, а не в центры; синапсы лежат ПОД нейронами, подписи веток
-## не накрывают нейроны.
-## Запускать: godot --headless dev/skill_layers_check.tscn
-##
-## Как и skill_card_check, эта проверка создаёт узлы намеренно: синапс и подпись
-## — геометрия на полотне, посчитанная по показанным нейронам, и ошибка в ней не
-## падает, а тихо рисует линию или подпись не там. Раскладка без экрана
-## проверяется в skill_graph_check.tscn.
-##
-## SkillManager.save и SKILL_TREE на время проверки подменяются и возвращаются
-## на место: к геометрии сети прогресс игрока отношения не имеет.
+## Видимость веток, положение подписей и связей на экране навыков. [[Прокачка]]
 
 const GRAPH_SCENE := preload("res://src/ui/skill_tree/skill_graph_view.tscn")
-
-var _original_save: PlayerSkillSave
-var _original_tree: RS_SkillTree
+const SCREEN_SCENE := preload("res://src/ui/skill_tree/skill_tree_ui.tscn")
 
 
 func _ready() -> void:
-	_original_save = SkillManager.save
-	_original_tree = SkillManager.SKILL_TREE
-
-	await _run()
-
-	SkillManager.save = _original_save
-	SkillManager.SKILL_TREE = _original_tree
-
+	var original := SkillManager.SKILL_TREE
+	await _check_layers("боевое дерево", original, {&"body_snatch": 1, &"lifespan": 1})
+	await _check_layers("ветка без нейронов", _tree_with_empty_branch(), {})
+	SkillManager.SKILL_TREE = original
+	SkillManager.save = SkillManager._fresh_save()
+	await _check_tabs()
 	_finish()
 
 
-func _run() -> void:
-	# Боевое дерево: три ветки, все с показанными нейронами.
-	await _check_layers("боевое дерево", _original_tree, {&"body_snatch": 1, &"lifespan": 1})
-
-	# Синтетическое: у ветки «Бета» показать нечего — её навык за требованием
-	# ранга 5, то есть не открыт и даже не в предпросмотре. Подпись ветки обязана
-	# спрятаться: подпись над пустотой читается как «здесь что-то есть», хотя
-	# ветки для игрока ещё не существует.
-	await _check_layers("ветка без нейронов", _tree_with_empty_branch(), {})
+func _check_tabs() -> void:
+	var screen := SCREEN_SCENE.instantiate() as SkillTreeUI
+	add_child(screen)
+	ArchitectManager.save.skill_points = 1250
+	screen.setup(ArchitectManager, ArchitectManager.SKILL_TREE)
+	_check("вход у Архитектора открывает его дерево", screen._graph._manager == ArchitectManager)
+	_check("сумма меньше тысячи отображается целиком", ArchitectManager.SKILL_TREE.amount_text(999) == "999")
+	_check("для эссенции включено сокращение от тысячи", ArchitectManager.SKILL_TREE.amount_text(1250) != "1250")
+	screen._switch_tab(0)
+	_check("переключение на душу меняет дерево", screen._graph._manager == SkillManager)
+	_check("покупку слушает только открытая вкладка",
+			SkillManager.skill_unlocked.is_connected(screen._on_skill_unlocked)
+			and not ArchitectManager.skill_unlocked.is_connected(screen._on_skill_unlocked))
+	_check("очки души без округления", SkillManager.SKILL_TREE.amount_text(1250) == "1250")
+	screen.queue_free()
+	await get_tree().process_frame
 
 
 func _check_layers(state: String, tree: RS_SkillTree, ranks: Dictionary) -> void:

@@ -1,12 +1,7 @@
-# res://src/ui/ending/ending_screen.gd
-## Экран КОНЦОВКИ после побега (RunManager.finish_run): заглушка на месте синематика — текст, титры, затем сводка из RunStats.last и кнопка в меню. Фазы STORY → CREDITS → FINAL; Esc или клик
-## пропускают текущую. Сводка после титров — иначе сбила бы тон. Раскладка — в ending_screen.tscn, скрипт ведёт время.
+## После побега ведёт игрока от истории и титров к итогам забега. [[Цикл забега]]
 extends UI_MenuScreen
 
 enum Phase { STORY, CREDITS, FINAL }
-
-const CATALOG_PATH := "res://data/run_stat_catalog.tres"
-const STAT_ROW_SCENE := preload("res://src/ui/death_screen/stat_row.tscn")
 
 ## Проявление из-под шторки finish_run(); медленнее итогов смерти — это выход.
 const FADE_IN := 1.2
@@ -17,8 +12,6 @@ const LINE_HOLD := 1.6
 const STORY_TAIL := 2.2
 ## Скорость титров, px/с, не время: длина зависит от числа ролей и перевода.
 const CREDITS_SPEED := 70.0
-## Сколько строк сводки показывать — штрих, не отчёт.
-const SUMMARY_ROWS := 3
 
 ## Текущая фаза — для проверок и пропуска.
 var phase: Phase = Phase.STORY
@@ -29,19 +22,14 @@ var _timeline: Tween
 @onready var _credits: Control = %Credits
 @onready var _credits_roll: VBoxContainer = %CreditsRoll
 @onready var _final: Control = %Final
-@onready var _rows: VBoxContainer = %StatRows
 @onready var _to_menu: UI_EchoButton = %ToMenu
 @onready var _skip_hint: Label = %SkipHint
 
 
 func _ready() -> void:
 	super._ready()
-	# Мы вне игровой сцены: гасим UI-стек, возвращаем курсор; enabled=false ДО close_all() (как у экрана итогов).
-	UIManager.enabled = false
-	UIManager.close_all()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	UIManager.leave_gameplay()
 
-	_fill_summary()
 	UIManager.fade_from_black(FADE_IN)
 	_enter_phase(Phase.STORY)
 
@@ -108,23 +96,6 @@ func _play_credits() -> void:
 	_timeline = create_tween()
 	_timeline.tween_property(_credits_roll, "position:y", -roll_h, (view_h + roll_h) / CREDITS_SPEED)
 	_timeline.tween_callback(_enter_phase.bind(Phase.FINAL))
-
-
-## Короткая сводка из того же снимка; без снимка блок остаётся без строк.
-func _fill_summary() -> void:
-	var stats := RunStats.last
-	# load(), а не preload() (см. экран итогов).
-	var catalog := load(CATALOG_PATH) as RS_RunStatCatalog
-	if stats == null or catalog == null:
-		return
-	var shown := 0
-	for row: RS_RunStatRow in catalog.visible_rows(stats):
-		if shown >= SUMMARY_ROWS:
-			break
-		var stat_row: UI_StatRow = STAT_ROW_SCENE.instantiate()
-		_rows.add_child(stat_row)
-		stat_row.setup(tr(row.label_key), catalog.value_text(row, stats))
-		shown += 1
 
 
 func _on_to_menu_pressed() -> void:

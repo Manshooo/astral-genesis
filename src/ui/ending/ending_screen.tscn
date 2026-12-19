@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://src/ui/death_screen/run_summary.tscn" id="1_summary"]
 [ext_resource type="Script" path="res://src/ui/ending/ending_screen.gd" id="1_script"]
 [ext_resource type="Script" path="res://src/ui/menu/echo_button.gd" id="2_echo_button"]
 
@@ -231,12 +232,10 @@ custom_minimum_size = Vector2(0, 40)
 layout_mode = 2
 mouse_filter = 2
 
-[node name="StatRows" type="VBoxContainer" parent="Content/Final/Column"]
+[node name="StatRows" parent="Content/Final/Column" instance=ExtResource("1_summary")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(560, 0)
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 0
+row_limit = 3
 
 [node name="ToMenuGap" type="Control" parent="Content/Final/Column"]
 custom_minimum_size = Vector2(0, 40)

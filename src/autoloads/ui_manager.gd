@@ -132,6 +132,13 @@ func _dismiss(screen: Control) -> void:
 		screen.queue_free()
 
 
+## Сначала отключаем игровой режим, иначе закрытие стека снова захватит курсор.
+func leave_gameplay() -> void:
+	enabled = false
+	close_all()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
 ## Без угасания: зовут перед сменой сцены.
 func close_all() -> void:
 	var any_paused := false
@@ -152,14 +159,14 @@ func close_all() -> void:
 # Дерево навыков — экран в общем стеке
 
 
-func open_skill_tree(skill_manager, tree_data: RS_SkillTree) -> void:
+func open_skill_tree(skill_manager: SkillProgression, tree_data: RS_SkillTree = null) -> void:
 	for entry in _stack:
 		if entry.screen is SkillTreeUI:
 			return
 
 	var skill_ui: SkillTreeUI = SKILL_TREE_SCENE.instantiate()
 	push_blocking_screen(skill_ui)
-	skill_ui.setup(skill_manager, tree_data)
+	skill_ui.setup(skill_manager, tree_data if tree_data else skill_manager.SKILL_TREE)
 
 
 ## Показатели по удержанию (макет 14): поверх идущей игры, только с пустым стеком и пока игрок жив.

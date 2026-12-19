@@ -1,15 +1,8 @@
-# res://src/ui/skill_tree/skill_card.gd
-## Карточка выбранного навыка справа от сети (§9 «Меню — спека»): ветвь, имя с эхом, ранги точками, описание, цена, требования и кнопка. Кнопка открывает ранг или словами говорит, почему нельзя (§1); покупку не делает —
-## отдаёт сигнал экрану. О менеджерах не знает: состояние и название валюты приносит экран в show_skill().
+## Показывает требования и стоимость выбранного ранга. [[Прокачка]]
 class_name UI_SkillCard
 extends VBoxContainer
 
 signal unlock_requested(id: StringName)
-
-## Как называть валюту дерева — экран заполняет под вкладку.
-class Currency:
-	var cost_text: Callable  ## int -> String
-	var no_money_key := "SKILL_NO_POINTS"
 
 const REQUIREMENT_ROW_SCENE := preload("res://src/ui/skill_tree/requirement_row.tscn")
 const RANK_VALUE_SCENE := preload("res://src/ui/skill_tree/rank_value.tscn")
@@ -40,8 +33,7 @@ func _ready() -> void:
 	_button.pressed.connect(func() -> void: unlock_requested.emit(_id))
 
 
-## [param manager] — SkillProgression дерева; [param previewed] — навык показан на шаг вперёд.
-func show_skill(def: RS_SkillDefinition, tree: RS_SkillTree, manager, currency: Currency) -> void:
+func show_skill(def: RS_SkillDefinition, tree: RS_SkillTree, manager: SkillProgression) -> void:
 	_id = def.id
 	_rank_value = manager.get_rank(def.id)
 	_max_rank = maxi(def.max_rank, 1)
@@ -55,20 +47,19 @@ func show_skill(def: RS_SkillDefinition, tree: RS_SkillTree, manager, currency: 
 	var maxed := _rank_value >= def.max_rank
 	_cost_row.visible = not maxed
 	if not maxed:
-		_cost.text = currency.cost_text.call(def.cost_for_next_rank(_rank_value))
+		_cost.text = tree.amount_text(def.cost_for_next_rank(_rank_value))
 
 	_fill_requirements(def, tree, manager)
 	_fill_values(def, manager)
 	_fill_conditions(def, manager)
 	_fill_ability(def)
 
-	var met: bool = manager.requirements_met(def.id)
 	if maxed:
 		_set_button("SKILL_MAXED", false)
-	elif not met:
+	elif not manager.requirements_met(def.id):
 		_set_button("SKILL_LOCKED", false)
 	elif not manager.can_unlock(def.id):
-		_set_button(currency.no_money_key, false)
+		_set_button(tree.insufficient_funds_key, false)
 	else:
 		_set_button(tr("SKILL_UNLOCK") % (_rank_value + 1), true)
 
@@ -79,7 +70,7 @@ func _set_button(label: String, enabled: bool) -> void:
 
 
 ## Требования строками с отметкой; имена навыков вклеены в строку, поэтому переводятся здесь (tr).
-func _fill_requirements(def: RS_SkillDefinition, tree: RS_SkillTree, manager) -> void:
+func _fill_requirements(def: RS_SkillDefinition, tree: RS_SkillTree, manager: SkillProgression) -> void:
 	for child in _reqs.get_children():
 		child.queue_free()
 	var any := false
@@ -91,14 +82,11 @@ func _fill_requirements(def: RS_SkillDefinition, tree: RS_SkillTree, manager) ->
 				var target := tree.get_definition(req.target_skill)
 				var target_name := tr(target.display_name) if target != null else String(req.target_skill)
 				_add_requirement(tr("SKILL_REQ_RANK") % [target_name, req.min_value],
-						manager.get_rank(req.target_skill) >= req.min_value)
+						manager.requirement_met(req))
 			RS_SkillRequirement.Type.BRANCH_TOTAL_RANKS:
-				var total := 0
-				for other in tree.get_branch_skills(req.target_branch):
-					total += manager.get_rank(other.id)
 				_add_requirement(tr("SKILL_REQ_BRANCH")
 						% [tr(tree.branch_display_name(req.target_branch)), req.min_value],
-						total >= req.min_value)
+						manager.requirement_met(req))
 		any = true
 	if not any:
 		_add_requirement(tr("SKILL_NO_REQ"), true)
@@ -111,7 +99,7 @@ func _add_requirement(text: String, met: bool, parent: Control = null) -> void:
 
 
 ## Значения навыка по рангам: текущий выделен. Показывается первый модификатор (числа двух статов в строке читались бы рядом).
-func _fill_values(def: RS_SkillDefinition, manager) -> void:
+func _fill_values(def: RS_SkillDefinition, manager: SkillProgression) -> void:
 	_clear(_values_row)
 	var modifier := _primary_modifier(def)
 	_values_block.visible = modifier != null
@@ -141,7 +129,7 @@ func _fill_values(def: RS_SkillDefinition, manager) -> void:
 
 
 ## Условия текущего и следующего рангов с прогрессом (условие следующего показано заранее — что делать, чтобы бонус заработал).
-func _fill_conditions(def: RS_SkillDefinition, manager) -> void:
+func _fill_conditions(def: RS_SkillDefinition, manager: SkillProgression) -> void:
 	_clear(_conds)
 	var shown := 0
 	for rank in [_rank_value, _rank_value + 1]:

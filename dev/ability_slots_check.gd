@@ -1,14 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Проверка слотов способностей: тело даёт способность в свой слот, чистый выход
-## оставляет её душе, лишние уходят в банк, полный банк ждёт ответа игрока,
-## тело главнее поглощённой, закрытый слот не срабатывает, Регенерация лечит,
-## поглощённое переживает сейв. Плюс HUD: ячейки и эффекты «Бесплотности».
-## Запускать: godot --headless dev/ability_slots_check.tscn
-##
-## На диск проверка не пишет: поглощение зовётся напрямую
-## (O_ExpelFromBody.absorb_abilities), а не через выход, который начислил бы
-## очко за «Чистый выход» в user://skills.tres; WorldSave.record_abilities
-## трогает только сейв в памяти, и его поля возвращаются в конце.
+## Способности тела и души, перенос в банк и выбор при переполнении. [[Захват тела]]
 
 const PLAYER_SCENE := "res://src/entities/player/e_player.tscn"
 const HOUND_SCENE := "res://src/entities/body/e_body_hound.tscn"
@@ -226,7 +217,7 @@ func _check_slots_stat(player: Entity) -> void:
 func _check_save_round_trip(loadout: C_AbilityLoadout) -> void:
 	WorldSave.record_abilities(loadout.slots, loadout.bank)
 	var restored := C_AbilityLoadout.new()
-	RunManager._restore_abilities(restored, WorldSave.save)
+	WorldSave.restore_abilities(restored)
 	_check("сейв: слот души вернулся поглощённой копией",
 		restored.slots[0] is C_Regeneration and restored.slots[0].absorbed
 			and restored.slots[0] != loadout.slots[0], str(restored.slots))
@@ -234,6 +225,14 @@ func _check_save_round_trip(loadout: C_AbilityLoadout) -> void:
 		str(restored.slots[0].source_key))
 	_check("сейв: пустые слоты пустые", restored.slots.size() == 4 and restored.slots[1] == null, "")
 	_check("сейв: банк вернулся", restored.bank.size() == 2, str(restored.bank))
+	_check("слоты и банк отделены от снимка", restored.slots[0] != WorldSave.save.ability_slots[0]
+			and restored.bank[0] != WorldSave.save.ability_bank[0])
+	WorldSave.save.ability_slots.resize(1)
+	WorldSave.save.ability_bank.insert(0, null)
+	WorldSave.restore_abilities(restored)
+	_check("старый сейв дополнен пустыми слотами", restored.slots.size() == C_AbilityLoadout.MAX_SLOTS
+			and restored.slots[0] != null and restored.slots.back() == null)
+	_check("пустое место не занимает банк", restored.bank.size() == 2 and not restored.bank.has(null))
 
 
 func _check_hud(player: Entity, loadout: C_AbilityLoadout) -> void:

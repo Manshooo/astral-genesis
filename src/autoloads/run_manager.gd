@@ -1,4 +1,3 @@
-# res://src/autoloads/run_manager.gd
 extends Node
 ## Автомат забега: граф уровня + загруженный слой, контрольные точки, вход, смерть и побег.
 ## Спавн и снос слоя — LayerStreamer, постановка игрока — PlayerPlacement.
@@ -209,21 +208,7 @@ func _restore_player_progress() -> void:
 
 	var loadout := player.get_component(C_AbilityLoadout) as C_AbilityLoadout
 	if loadout:
-		_restore_abilities(loadout, saved)
-
-
-## Поглощённые способности из сейва; проснутся сами (S_AbilityLoadout). Слотов в сейве может быть меньше четырёх — забег до способностей.
-func _restore_abilities(loadout: C_AbilityLoadout, saved: RS_WorldSave) -> void:
-	var slots: Array[C_Ability] = []
-	for i in C_AbilityLoadout.MAX_SLOTS:
-		var held: C_Ability = saved.ability_slots[i] if i < saved.ability_slots.size() else null
-		slots.append(held.absorbed_copy() if held else null)
-	loadout.slots = slots
-	var bank: Array[C_Ability] = []
-	for held in saved.ability_bank:
-		if held:
-			bank.append(held.absorbed_copy())
-	loadout.bank = bank
+		WorldSave.restore_abilities(loadout)
 
 
 ## Возвращает душу в тело, в котором её сохранили. Облик и характеристики — из сцены тела

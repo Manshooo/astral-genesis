@@ -1,4 +1,3 @@
-# res://src/autoloads/world_save.gd
 extends Node
 ## Персистентное состояние прохождения (world_seed, death_count, прогресс забега). Сам комплекс не
 ## сериализуется — выводится из save.run_seed(). Вики: [[Цикл забега]] §5.
@@ -32,10 +31,8 @@ func record_death() -> void:
 	_save()
 
 
-## Контрольная точка забега (гранула сохранения — смена комнаты). Компонентов не принимает —
-## разбирает RunManager._checkpoint. [param lifespan_left] < 0 = нет C_Lifespan; пустой
-## [param body_scene_path] = душа развоплощена; [param persist] false — только память: на входе
-## в забег писать нечего, но узел обязан попасть в visited_node_ids.
+## Отрицательный lifespan_left означает отсутствие C_Lifespan, пустой путь — выход из тела.
+## При persist=false посещение записывается только в память.
 func record_progress(
 	node_id: StringName,
 	lifespan_left: float = -1.0,
@@ -69,19 +66,27 @@ func record_body_look(look: Vector2i) -> void:
 
 
 ## Поглощённые способности к следующей контрольной точке: на диск их пишет record_progress. Копии — сейв не делит объекты с живой душой.
-func record_abilities(slots: Array, bank: Array) -> void:
-	var saved_slots: Array[C_Ability] = []
-	for ability in slots:
-		saved_slots.append(_saved_copy(ability))
-	var saved_bank: Array[C_Ability] = []
-	for ability in bank:
-		saved_bank.append(_saved_copy(ability))
-	save.ability_slots = saved_slots
-	save.ability_bank = saved_bank
+func record_abilities(slots: Array[C_Ability], bank: Array[C_Ability]) -> void:
+	save.ability_slots = _copy_abilities(slots)
+	save.ability_bank = _copy_abilities(bank)
 
 
-static func _saved_copy(ability: C_Ability) -> C_Ability:
-	return ability.absorbed_copy() if ability else null
+func restore_abilities(loadout: C_AbilityLoadout) -> void:
+	# В старом сохранении слотов могло быть меньше. Пустые позиции значимы только в слотах.
+	var slots := _copy_abilities(save.ability_slots)
+	slots.resize(C_AbilityLoadout.MAX_SLOTS)
+	loadout.slots = slots
+	loadout.bank = _copy_abilities(save.ability_bank, false)
+
+
+static func _copy_abilities(abilities: Array[C_Ability], keep_empty: bool = true) -> Array[C_Ability]:
+	var copies: Array[C_Ability] = []
+	for ability in abilities:
+		if ability:
+			copies.append(ability.absorbed_copy())
+		elif keep_empty:
+			copies.append(null)
+	return copies
 
 
 ## Итоги ЗАВЕРШЁННОГО забега: переживают clear_run() и пишутся на диск сразу (закрытая на экране итогов игра).

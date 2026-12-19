@@ -27,7 +27,7 @@ extends Resource
 
 ## Цена следующего ранга; -1 если максимум. Ранг без цены не продаётся, RS_SkillTree.validate() называет навык заранее.
 func cost_for_next_rank(current_rank: int) -> int:
-	if current_rank >= max_rank:
+	if current_rank < 0 or current_rank >= max_rank:
 		return -1
 	if current_rank >= cost_per_rank.size():
 		push_error(
@@ -35,7 +35,8 @@ func cost_for_next_rank(current_rank: int) -> int:
 			% [id, max_rank, cost_per_rank.size(), current_rank + 1]
 		)
 		return -1
-	return cost_per_rank[current_rank]
+	var cost := cost_per_rank[current_rank]
+	return cost if cost >= 0 else -1
 
 
 ## Условие ранга rank (1-based) или null.

@@ -1,43 +1,17 @@
 extends "res://dev/check_harness.gd"
-## Проверка сводки забега: накопитель (RS_RunStats), каталог показателей,
-## воронка урона и локализация.
-##
-## Что здесь важно поймать, потому что руками это ловится только смертью в конце
-## получасового забега: статистика собирается ПО ХОДУ (в конце собирать не из
-## чего), снятый снимок переживает обнуление сейва, «выход в меню» посреди забега
-## не обнуляет накопленное, а урон считается по воронке, а не по падению HP —
-## иначе лечение и смена тела выглядели бы уроном.
-##
-## Запускать: godot --headless dev/run_stats_check.tscn
+## Сводка забега, источники урона и сохранение статистики между входами. [[Цикл забега]]
 
 const PLAYER_SCENE := "res://src/entities/player/e_player.tscn"
 const WALKER_SCENE := "res://src/entities/body/e_body_walker.tscn"
 const ENEMY_SCENE := "res://src/entities/enemy/e_enemy.tscn"
-const CATALOG_PATH := "res://data/run_stat_catalog.tres"
 
 ## Сколько раз сейв отчитался о записи (WorldSave.progress_saved). Поле, а не
 ## локальная переменная в лямбде: лямбда GDScript захватывает переменную ПО
 ## ЗНАЧЕНИЮ, и счётчик внутри неё увеличивал бы копию.
 var _saves := 0
 
-## Настоящий сейв разработчика на момент старта проверки. Прогон пишет на диск
-## (иначе контрольную точку не проверить), и чужой забег он ронять не должен.
-var _save_backup := PackedByteArray()
-var _had_save := false
-## Сейв навыков игрока: захват теперь начисляет очки души (SkillManager пишет на
-## диск), и проверка не должна оставить в user://skills.tres свои числа.
-var _original_skill_save: PlayerSkillSave
-
 
 func _ready() -> void:
-	# ДО всего остального: конец забега (RunStats.finish) пишет итоги на диск, и
-	# бэкап, снятый позже, застал бы уже испорченный файл.
-	_save_backup = FileAccess.get_file_as_bytes(WorldSave.SAVE_PATH)
-	_had_save = not _save_backup.is_empty()
-
-	_original_skill_save = SkillManager.save
-	SkillManager.save = PlayerSkillSave.new()
-
 	var world := _new_world()
 
 	_add_systems(world, "physics", [
@@ -61,17 +35,11 @@ func _ready() -> void:
 	await _check_screen()
 	_check_autosave()
 	await _check_save_indicator()
-	_restore_save()
-	SkillManager.save = _original_skill_save
-	SkillManager._save()
 
 	_finish()
 
 
-## «Комнат посещено» — только комнаты. Коридоры — тоже узлы графа и лежат в
-## посещённых, а с коридором на отрезок между развилками (карточка «Коридор —
-## отдельный узел») их на этаже больше, чем комнат: счётчик по всем посещённым
-## врал бы в итогах в разы. Сейв и граф подменяются в памяти и возвращаются.
+## Коридоры входят в список посещённых узлов, но не в счётчик комнат.
 func _check_rooms_count() -> void:
 	var saved_save := WorldSave.save
 	var saved_graph := RunManager.current_graph
@@ -103,8 +71,8 @@ func _check_rooms_count() -> void:
 
 
 func _check_catalog() -> void:
-	var catalog := load(CATALOG_PATH) as RS_RunStatCatalog
-	_check("каталог показателей грузится", catalog != null, CATALOG_PATH)
+	var catalog := GameConfig.config.run_stat_catalog
+	_check("каталог показателей грузится", catalog != null, "GameConfig.config.run_stat_catalog")
 	if catalog == null:
 		return
 
@@ -347,7 +315,7 @@ func _check_run_boundaries() -> void:
 ## него в сцене. Разъехавшееся имя узла (%StatRows) иначе всплывает только
 ## смертью в живом прогоне — то есть в самом конце забега.
 func _check_screen() -> void:
-	var catalog := load(CATALOG_PATH) as RS_RunStatCatalog
+	var catalog := GameConfig.config.run_stat_catalog
 	var stats := RS_RunStats.new()
 	stats.add(RS_RunStats.TIME, 90.0)
 	stats.put(RS_RunStats.ROOMS, 4.0)
@@ -359,7 +327,7 @@ func _check_screen() -> void:
 	add_child(screen)
 	await get_tree().process_frame
 
-	# Строка сводки — «показатель ···· значение» одним узлом (§9 «Меню — спека»).
+	# Строка сводки — «показатель ···· значение» одним узлом.
 	var rows := screen.get_node_or_null("%StatRows") as VBoxContainer
 	var expected := catalog.visible_rows(stats).size()
 	_check("экран итогов нашёл свой контейнер строк", rows != null, "%StatRows")
@@ -378,7 +346,7 @@ func _check_screen() -> void:
 
 
 ## Контрольная точка проверяется настоящей записью на диск — иначе не проверяется
-## вовсе. Сейв разработчика снят в _ready и возвращается в _restore_save.
+## вовсе.
 func _check_autosave() -> void:
 	WorldSave.progress_saved.connect(_count_save)
 
@@ -491,19 +459,6 @@ func _count_save() -> void:
 	_saves += 1
 
 
-## Возвращает сейв разработчика ровно таким, каким он был до прогона.
-func _restore_save() -> void:
-	if _had_save:
-		var file := FileAccess.open(WorldSave.SAVE_PATH, FileAccess.WRITE)
-		if file:
-			file.store_buffer(_save_backup)
-			file.close()
-	else:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(WorldSave.SAVE_PATH))
-	_check("сейв разработчика возвращён на место",
-		FileAccess.get_file_as_bytes(WorldSave.SAVE_PATH) == _save_backup, "")
-
-
 # ---------------------------------------------------------------------------
 # Утилиты
 # ---------------------------------------------------------------------------
@@ -521,18 +476,6 @@ func _row_by_label(catalog: RS_RunStatCatalog, label_key: StringName) -> RS_RunS
 		if row != null and row.label_key == label_key:
 			return row
 	return null
-
-
-## [param targeted] — пометить тело как цель захвата. Второе тело в мире метку
-## получать НЕ должно: цель под крестиком ищется через execute_one(), и вторая
-## помеченная сущность сделала бы выбор недетерминированным.
-func _spawn_body(world: World, path: String, at: Vector3, targeted: bool = true) -> Entity:
-	var body := (load(path) as PackedScene).instantiate() as Entity
-	(body as Node as Node3D).position = at
-	world.add_entity(body)
-	if targeted:
-		body.add_component(C_SnatchTargeted.new())
-	return body
 
 
 func _on_physics_tick(delta: float) -> void:
