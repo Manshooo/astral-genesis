@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dokr7rxaddh4a"]
 
-[ext_resource type="Script" path="res://src/levels/procedural/rooms/test_room.gd" id="1_6ov03"]
+[ext_resource type="Script" uid="uid://dcbx4x7wuxqdi" path="res://src/levels/procedural/rooms/room_template.gd" id="1_6ov03"]
 [ext_resource type="Script" path="res://addons/gecs/ecs/component.gd" id="2_cjxtr"]
 [ext_resource type="Script" path="res://src/components/level/c_room_shell.gd" id="3_cjxtr"]
 [ext_resource type="Resource" path="res://data/room_walls_p.tres" id="4_8jqiu"]

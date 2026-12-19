@@ -1,6 +1,6 @@
 [gd_scene format=4 uid="uid://nqi8lr3hkfjw"]
 
-[ext_resource type="Script" uid="uid://cctjgttgw45u1" path="res://src/levels/procedural/rooms/vertical/vertical_hub_1.gd" id="1_xh5is"]
+[ext_resource type="Script" uid="uid://dcbx4x7wuxqdi" path="res://src/levels/procedural/rooms/room_template.gd" id="1_xh5is"]
 [ext_resource type="Script" uid="uid://b6k13gc2m4e5s" path="res://addons/gecs/ecs/component.gd" id="2_pw0oc"]
 [ext_resource type="Script" uid="uid://d3it37nh6j7in" path="res://src/components/level/c_room_shell.gd" id="3_3uqyc"]
 [ext_resource type="Resource" path="res://data/room_walls_p.tres" id="4_85d5k"]
