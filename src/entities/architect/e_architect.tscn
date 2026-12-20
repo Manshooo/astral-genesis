@@ -6,6 +6,7 @@
 [ext_resource type="Script" uid="uid://ccafy2i1kdi4a" path="res://src/components/gameplay/c_interactable.gd" id="4_interactable"]
 [ext_resource type="Script" uid="uid://c88w5pppxi6iq" path="res://src/entities/architect/a_architect_encounter.gd" id="5_encounter"]
 [ext_resource type="PackedScene" uid="uid://dd68t78x8udsl" path="res://assets/props/interactive/SM_architect_artifact/SM_architect_artifact.glb" id="6_mesh"]
+[ext_resource type="Script" uid="uid://bn81oojvo5anr" path="res://src/entities/architect/architect_hum.gd" id="7_hum"]
 
 [sub_resource type="Resource" id="Resource_encounter"]
 script = ExtResource("5_encounter")
@@ -24,6 +25,9 @@ actions = Array[ExtResource("3_action")]([SubResource("Resource_encounter")])
 component_resources = Array[ExtResource("2_component")]([SubResource("Resource_interactable")])
 
 [node name="Visual" parent="." unique_id=840931387 instance=ExtResource("6_mesh")]
+
+[node name="Hum" type="Node3D" parent="."]
+script = ExtResource("7_hum")
 
 [node name="InteractBody" type="StaticBody3D" parent="." unique_id=1979562652]
 collision_layer = 8

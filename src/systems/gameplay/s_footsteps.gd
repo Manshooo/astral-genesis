@@ -14,6 +14,8 @@ func query() -> QueryBuilder:
 func process(entities: Array[Entity], _components: Array, delta: float) -> void:
 	for entity in entities:
 		var steps := entity.get_component(C_Footsteps) as C_Footsteps
+		if steps.event_path.is_empty():
+			continue
 		var vel := entity.get_component(C_Velocity) as C_Velocity
 
 		# Entity наследует Node — до CharacterBody3D через двойной каст. Незанятое тело (StaticBody3D) шагов не имеет.

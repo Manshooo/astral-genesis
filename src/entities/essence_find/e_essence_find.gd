@@ -12,13 +12,14 @@ var amount: int = 0
 var source: StringName = &""
 
 
-func interact() -> void:
+func interact() -> bool:
 	var granted := LayerFinds.claim(claim_key, source, amount)
 	# 0 — отметка уже стоит (два interact() в кадре) или находка не расставлена: награды нет.
 	if granted <= 0:
-		return
+		return false
 	C_ScreenMessage.show_on(E_Player.find(), String(tr(&"HUD_MSG_ESSENCE_FOUND")) % granted)
 	interacted.emit(self)
 	# interact() идёт отложенно, вне прохода ECS — снимать структуру законно (правило v9).
 	if ECS.world:
 		ECS.world.remove_entity(self)
+	return true

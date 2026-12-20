@@ -1,5 +1,5 @@
 extends "res://dev/check_harness.gd"
-## Звуки начала, движения и остановки двери. [[Звук]]
+## Разовые звуки хода двери и их освобождение. [[Звук]]
 
 const DOOR_SCENES := [
 	"res://src/entities/door/complex_door.tscn",
@@ -47,9 +47,9 @@ func _run(world: World, path: String) -> void:
 
 	# Сколько физкадров на ход в одну сторону — с запасом, по duration двери, а не литералом.
 	var travel := ceili(motion.duration * Engine.physics_ticks_per_second) + 5
-	var ended := ["signal:" + motion.stop_signal, "release"]
+	var ended := ["release"]
 
-	# --- 1. Открытие: своё событие на старте, stop и отдача рантайму на конце ---
+	# --- 1. Открытие: своё событие на старте, отдача рантайму на конце ---
 	_requests.clear()
 	S_DoorMotion.open(door)
 	_check(
@@ -61,12 +61,12 @@ func _run(world: World, path: String) -> void:
 	motion.sound = opening
 	await _physics(travel)
 	_check(
-		"%s: доехав до открытой, ход получает stop и уходит рантайму" % name,
+		"%s: доехав до открытой, звук хода доигрывает" % name,
 		opening.calls == ended and motion.sound == null and motion.phase == C_DoorMotion.Phase.OPEN,
 		"вызовы: %s, фаза %d" % [opening.calls, motion.phase],
 	)
 
-	# --- 2. Закрытие по hold — тот же путь: новое событие, stop на конце ---------
+	# --- 2. Закрытие по hold — тот же путь: новое событие, отдача рантайму ---------
 	_requests.clear()
 	await _physics(int(Engine.physics_ticks_per_second * motion.hold) + 2)
 	_check(
@@ -78,7 +78,7 @@ func _run(world: World, path: String) -> void:
 	motion.sound = closing
 	await _physics(travel)
 	_check(
-		"%s: доехав до закрытой, ход получает stop и уходит рантайму" % name,
+		"%s: доехав до закрытой, звук хода доигрывает" % name,
 		closing.calls == ended and motion.sound == null and motion.phase == C_DoorMotion.Phase.CLOSED,
 		"вызовы: %s, фаза %d" % [closing.calls, motion.phase],
 	)
@@ -93,7 +93,7 @@ func _run(world: World, path: String) -> void:
 	_requests.clear()
 	S_DoorMotion.open(door)
 	_check(
-		"%s: развёрнутый ход не получает stop — удар в упор посреди проёма" % name,
+		"%s: развёрнутый ход заменяется без отдачи рантайму" % name,
 		interrupted.calls.is_empty() and motion.sound != interrupted,
 		"вызовы прерванного: %s" % [interrupted.calls],
 	)
@@ -106,7 +106,7 @@ func _run(world: World, path: String) -> void:
 	motion.sound = reopening
 	await _physics(travel)
 	_check(
-		"%s: после разворота ход доезжает и получает stop" % name,
+		"%s: после разворота звук хода доигрывает" % name,
 		reopening.calls == ended and motion.phase == C_DoorMotion.Phase.OPEN,
 		"вызовы: %s" % [reopening.calls],
 	)

@@ -159,14 +159,15 @@ func close_all() -> void:
 # Дерево навыков — экран в общем стеке
 
 
-func open_skill_tree(skill_manager: SkillProgression, tree_data: RS_SkillTree = null) -> void:
+func open_skill_tree(skill_manager: SkillProgression, tree_data: RS_SkillTree = null) -> bool:
 	for entry in _stack:
 		if entry.screen is SkillTreeUI:
-			return
+			return false
 
 	var skill_ui: SkillTreeUI = SKILL_TREE_SCENE.instantiate()
 	push_blocking_screen(skill_ui)
 	skill_ui.setup(skill_manager, tree_data if tree_data else skill_manager.SKILL_TREE)
+	return true
 
 
 ## Показатели по удержанию (макет 14): поверх идущей игры, только с пустым стеком и пока игрок жив.
@@ -232,16 +233,16 @@ func full_map_by_key() -> bool:
 
 ## Открывает карту (клавиша или терминал A_OpenComplexMap); без Архитектора — строка о связи.
 ## На паузе: карту изучают стоя, распад под ней превращал бы планирование в спешку.
-func open_complex_map() -> void:
+func open_complex_map() -> bool:
 	for entry in _stack:
 		if entry.screen is UI_ComplexMap:
-			return
+			return false
 	if RunManager.current_graph == null:
-		return
+		return false
 	var level := ArchitectManager.map_level()
 	if level <= MapKnowledge.LEVEL_NONE:
 		_notify_player(tr("MAP_NO_LINK"))
-		return
+		return false
 	# Мини-карта обещает «[M] Вся карта» — переключение, а не слой поверх.
 	var mini_map := _mini_map()
 	if mini_map:
@@ -252,6 +253,7 @@ func open_complex_map() -> void:
 		RunManager.current_graph, level, RunManager.current_node_id,
 		WorldSave.save.visited_node_ids, RunManager.plan_for_depth
 	)
+	return true
 
 
 ## Строка поверх HUD напрямую: и клавиша, и терминал приходят вне прохода систем.

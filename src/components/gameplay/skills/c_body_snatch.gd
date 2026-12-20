@@ -12,7 +12,7 @@ signal transition_cleared
 @export_range(0.0, 2.0, 0.01) var enter_seconds := 0.46
 @export_range(0.0, 2.0, 0.01) var exit_seconds := 0.56
 ## Звук удавшегося захвата — разовое событие byProd ([[Звук]]).
-@export var capture_event: String = "event:/sfx/capture"
+@export var capture_event: String = "event:/sfx/convension"
 
 ## Транзиентный запрос захвата на кадр: ставит E_Player, сбрасывает S_BodySnatch. Не экспортируется.
 var capture_requested := false

@@ -1,0 +1,16 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/props/interactive/SM_door_double_B/textures/T_door_B_albedo.png" id="1"]
+[ext_resource type="Texture2D" path="res://assets/props/interactive/SM_door_double_B/textures/T_door_B_orm.png" id="2"]
+
+[resource]
+resource_name = "MAT_door_B"
+albedo_texture = ExtResource("1")
+metallic = 1.0
+metallic_texture = ExtResource("2")
+metallic_texture_channel = 2
+roughness_texture = ExtResource("2")
+roughness_texture_channel = 1
+ao_enabled = true
+ao_texture = ExtResource("2")
+ao_texture_channel = 0

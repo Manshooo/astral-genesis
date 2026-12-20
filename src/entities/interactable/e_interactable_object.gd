@@ -11,8 +11,10 @@ extends Entity
 signal interacted(entity: Entity)
 
 
-func interact() -> void:
+func interact() -> bool:
+	var succeeded := actions.is_empty()
 	for action in actions:
 		if action:
-			action.execute(self)
+			succeeded = action.execute(self) or succeeded
 	interacted.emit(self)
+	return succeeded

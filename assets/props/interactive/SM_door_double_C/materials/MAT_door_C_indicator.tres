@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "MAT_door_C_indicator"
+albedo_color = Color(0.88, 0.55, 0.25, 1)
+roughness = 0.36
+emission_enabled = true
+emission = Color(1, 0.62, 0.17, 1)
+emission_energy_multiplier = 2.1

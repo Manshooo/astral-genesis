@@ -1,12 +1,15 @@
 extends Node
-## Единственный владелец рантайма byProd: менеджер, проект звука, слушатель, тик и пауза.
+## Единственный владелец рантайма byProd, общей громкости и звуков интерфейса.
 ## Классы расширения — только строкой через `ClassDB`: автолоад со ссылкой на незагруженный
-## класс не парсится и валит игру; нет расширения — игра идёт молча. Вики: [[Звук]].
+## класс не парсится и валит игру. Вики: [[Звук]].
 
 ## Выгрузка проекта byProd (редакторский проект вне репозитория). Смена проекта звука —
 ## правка этих двух констант; в сборку идёт через `include_filter` экспорта ([[Звук]] §6).
 const PROJECT_PATH := "res://assets/sound/astral-genesis.byprod"
 const BANK_DIRECTORY := "res://assets/sound"
+
+const UI_CHOICE_EVENT := "event:/ui/choice"
+const UI_REFUSAL_EVENT := "event:/ui/interection_false"
 
 ## Частота headless-рантайма, Гц: та же, что вживую, чтобы прогоны мерили одно и то же.
 const HEADLESS_SAMPLE_RATE := 44100
@@ -46,6 +49,51 @@ func _ready() -> void:
 	# SettingsManager стоит в project.godot выше: settings уже загружены; обратной зависимости нет.
 	SettingsManager.settings_changed.connect(_on_settings_changed)
 	_start()
+	get_tree().node_added.connect(_connect_ui_audio)
+	for node in get_tree().root.find_children("*", "BaseButton", true, false):
+		_connect_ui_audio(node)
+	for node in get_tree().root.find_children("*", "PopupMenu", true, false):
+		_connect_ui_audio(node)
+
+
+func _connect_ui_audio(node: Node) -> void:
+	if node is BaseButton:
+		var pressed := _play_ui_choice.bind(node)
+		var input := _on_ui_button_input.bind(node)
+		if not node.pressed.is_connected(pressed):
+			node.pressed.connect(pressed)
+		if not node.gui_input.is_connected(input):
+			node.gui_input.connect(input)
+	elif node is PopupMenu:
+		var selected := _on_ui_menu_selected.bind(node)
+		if not node.index_pressed.is_connected(selected):
+			node.index_pressed.connect(selected)
+
+
+func _play_ui_choice(node: Node) -> void:
+	_play_ui_sound(node, &"ui_sound", UI_CHOICE_EVENT)
+
+
+func _on_ui_menu_selected(_index: int, menu: PopupMenu) -> void:
+	_play_ui_choice(menu)
+
+
+func _on_ui_button_input(event: InputEvent, button: BaseButton) -> void:
+	# Недоступная кнопка не испускает pressed, поэтому отказ звучит при попытке нажатия.
+	if not button.disabled:
+		return
+	if event is InputEventMouseButton:
+		if not event.pressed or not (button.button_mask & (1 << (event.button_index - 1))):
+			return
+	elif not event.is_action_pressed(&"ui_accept") or event.is_echo():
+		return
+	_play_ui_sound(button, &"ui_refused_sound", UI_REFUSAL_EVENT)
+
+
+func _play_ui_sound(node: Node, metadata: StringName, default_event: String) -> void:
+	var event_path := str(node.get_meta(metadata, default_event))
+	if not event_path.is_empty():
+		play_event_non_spatial(event_path)
 
 
 func _start() -> void:
@@ -72,8 +120,7 @@ func _start() -> void:
 
 	# До загрузки проекта: иначе рантайм сообщит «нет такого банка».
 	_manager.set_bank_directory(BANK_DIRECTORY)
-
-	# До загрузки проекта: громкость — свойство менеджера, применять надо и без проекта.
+	# Громкость — свойство менеджера, применять её нужно до загрузки проекта.
 	_apply_volume()
 
 	if not FileAccess.file_exists(PROJECT_PATH):
@@ -138,12 +185,11 @@ func _on_settings_changed(_settings: RS_Settings) -> void:
 	_apply_volume()
 
 
-## Общая громкость в мастер-шину byProd: значение линейное, без linear_to_db.
-## Громкостей по шинам пока нет ([[Звук]] §4).
+## Общая громкость событий byProd. [[Звук]] §4.
 func _apply_volume() -> void:
-	if _manager == null:
-		return
-	_manager.set_global_volume(clampf(SettingsManager.settings.master_volume, 0.0, 1.0))
+	var volume := clampf(SettingsManager.settings.master_volume, 0.0, 1.0)
+	if _manager != null:
+		_manager.set_global_volume(volume)
 
 
 ## Менеджер byProd процесса или null. Второй менеджер в процессе роняет рантайм segfault'ом.
@@ -173,9 +219,8 @@ func play_event_3d(event_path: String, position: Vector3) -> void:
 	instance.release_when_finished()
 
 
-## Разовый звук интерфейса: без 3D-атрибутов и без подписки на паузу — меню паузы обязано
-## звучать ([[Звук]] §5).
-func play_event_ui(event_path: String) -> void:
+## Отклик мира и интерфейса без 3D-атрибутов, в том числе на паузе. [[Звук]] §5.
+func play_event_non_spatial(event_path: String) -> void:
 	event_requested.emit(event_path, Vector3.ZERO)
 
 	if not _loaded:

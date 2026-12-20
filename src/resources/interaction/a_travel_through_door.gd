@@ -9,26 +9,26 @@ const KEY_NAMES := {
 }
 
 
-func execute(entity: Entity, _interactor: Node = null) -> void:
+func execute(entity: Entity, _interactor: Node = null) -> bool:
 	var portal := entity.get_component(C_DoorPortal) as C_DoorPortal
 	if portal == null:
 		push_warning("%s: у «%s» нет C_DoorPortal" % [_class_label(), entity.name])
-		return
+		return false
 
 	# Пустая цель = выход «заглушён»: у узла интерактивов больше, чем рёбер (LayerStreamer._seal_door).
 	if portal.target_node_id == &"":
 		_notify(_sealed_message())
-		return
+		return false
 
 	if portal.locked_by == C_DoorPortal.ENTRY_SEAL:
 		_notify(tr("HUD_MSG_ENTRY_SEALED"))
-		return
+		return false
 	if portal.is_locked():
 		# Ключей в игре нет: заперто = наглухо, но игрок знает, ЧТО нужно.
 		_notify(_locked_message(portal.locked_by))
-		return
+		return false
 
-	RunManager.use_door(entity, portal.target_node_id)
+	return RunManager.use_door(entity, portal.target_node_id)
 
 
 # --- Тексты: переопределяются наследниками (портал говорит по-своему) --------

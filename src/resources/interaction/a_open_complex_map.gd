@@ -3,5 +3,5 @@ class_name A_OpenComplexMap
 extends RS_InteractionAction
 
 
-func execute(_entity: Entity, _interactor: Node = null) -> void:
-	UIManager.open_complex_map()
+func execute(_entity: Entity, _interactor: Node = null) -> bool:
+	return UIManager.open_complex_map()

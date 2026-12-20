@@ -1,15 +1,10 @@
 extends "res://dev/check_harness.gd"
-## Загрузка byProd, работа с событиями и запуск без нативного рантайма. [[Звук]]
+## События byProd, централизованные звуки интерфейса и общая громкость. [[Звук]]
 
 ## Версия byProd в CI, упакованная как bpdVersion(). Несовместимость биндинга видна только в логе.
 const EXPECTED_RUNTIME_VERSION := (0 << 16) | (5 << 8) | 5
 
-## Событие шагов — им проверяется, что контент вообще доезжает до рантайма, и
-## заодно что параметры события живы (у него есть темп).
-const WALK_EVENT := "event:/sfx/walk"
-
-## Float-параметр этого события — темп ходьбы, им S_Footsteps правит петлю.
-const WALK_TEMPO_PARAMETER := "Param1"
+const ARCHITECT_HUM := preload("res://src/entities/architect/architect_hum.gd").EVENT_PATH
 
 
 func _ready() -> void:
@@ -18,6 +13,8 @@ func _ready() -> void:
 
 
 func _run() -> void:
+	await _check_ui_audio()
+
 	# --- 1. Расширение загрузилось и зарегистрировало классы ------------
 	var missing: Array[String] = []
 	for class_name_string in ["ByProdSoundManager", "ByProdEventDescription",
@@ -128,50 +125,23 @@ func _run() -> void:
 	# Событие находится только если рантайм принял и .byprod, и его банк: банки
 	# он просит у хоста сам, и промах по каталогу выглядит ровно как «нет такого
 	# события». Проверяется поэтому здесь, а не по флагу «проект загружен».
-	var description = manager.get_event_description(WALK_EVENT)
-	_check(
-		"событие шагов на месте",
-		description != null,
-		"«%s» не найдено — проверить %s и банки рядом с ним" % [
-			WALK_EVENT, AudioManager.PROJECT_PATH],
-	)
-
-	# Спрашивается СТРОКА ЭКРАНА НАВЫКОВ, а не литерал рядом: разойтись могут
-	# только собранный проект и то, что просит механика, — а сверка литерала с
-	# самим собой зеленела бы всегда.
-	_check(
-		"экран навыков просит событие, которое есть в проекте",
-		manager.get_event_description(SkillTreeUI.UNLOCK_EVENT) != null,
-		"экран просит «%s» — в собранном проекте такого события нет" % SkillTreeUI.UNLOCK_EVENT
-	)
-
-	if description == null:
-		return
-
-	# Найденное событие — ещё не звучащее: голос мог не выделиться, волна могла
-	# не доехать из банка. Отличить это можно только заведя инстанс и спросив
-	# рантайм, что с ним стало, — «загрузилось» тут ничего не доказывает.
-	var instance = description.create_instance()
-	_check("инстанс события создаётся", instance != null, "create_instance() вернул null")
-	if instance == null:
-		return
-
-	instance.start()
-	instance.set_parameter(WALK_TEMPO_PARAMETER, 1.0)
-	manager.update()
-
-	# Константа берётся из ClassDB, а не пишется числом: имя расширения нельзя
-	# называть идентификатором (см. шапку), но и магическое число здесь молча
-	# разъедется с биндингом.
 	var playing := ClassDB.class_get_integer_constant("ByProdEventInstance", "STATE_PLAYING")
-	_check(
-		"заведённое событие действительно играет",
-		instance.get_state() == playing,
-		"состояние %d вместо %d — волна не доехала из банка или голос не выделился" % [
-			instance.get_state(), playing],
-	)
-
-	instance.stop()
+	var events := [ARCHITECT_HUM, C_BodySnatch.new().capture_event, C_DoorMotion.new().event_path,
+		RunManager.DEATH_EVENT,
+		S_InteractInput.SUCCESS_EVENT, S_InteractInput.FAILURE_EVENT, AudioManager.UI_CHOICE_EVENT]
+	for path: String in events:
+		var description = manager.get_event_description(path)
+		_check("событие %s на месте" % path, description != null)
+		if description == null:
+			continue
+		var instance = description.create_instance()
+		_check("инстанс %s создаётся" % path, instance != null)
+		if instance == null:
+			continue
+		instance.start()
+		manager.update()
+		_check("событие %s играет" % path, instance.get_state() == playing)
+		instance.stop()
 
 	# --- 6. Громкость доезжает из настроек в мастер-шину ----------------
 	# Через SettingsManager, а не прямым вызовом: проверяется именно цепочка
@@ -180,7 +150,7 @@ func _run() -> void:
 	# проверка не имеет права оставить игроку свою громкость.
 	var original := SettingsManager.settings
 	_check(
-		"громкость из настроек доезжает до движка",
+		"громкость из настроек доезжает до byProd",
 		_volume_reaches_engine(manager, 0.5, 0.5),
 		"мастер-шина осталась на прежнем значении — оборвалась цепочка настроек",
 	)
@@ -206,7 +176,7 @@ func _run() -> void:
 	# FULL, выглядят одинаково — «звук ведёт себя не так», без единой ошибки в
 	# логе. Поэтому проверяется наблюдаемое состояние голоса, а не вызовы.
 	var paused_state := ClassDB.class_get_integer_constant("ByProdEventInstance", "STATE_PAUSED")
-	var loop = AudioManager.create_event_instance(WALK_EVENT)
+	var loop = AudioManager.create_event_instance(ARCHITECT_HUM)
 	_check("AudioManager отдаёт инстанс события", loop != null, "create_event_instance() вернул null")
 	if loop == null:
 		return
@@ -232,6 +202,135 @@ func _run() -> void:
 	)
 
 	loop.stop()
+
+	var world := _new_world()
+	var architect := (load("res://src/entities/architect/e_architect.tscn") as PackedScene).instantiate() as Entity
+	world.add_entity(architect)
+	var hum := architect.get_node("Hum")
+	_check("артефакт в мире заводит гул", hum.get("_instance") != null)
+	world.remove_entity(architect)
+	await get_tree().process_frame
+
+
+func _check_ui_audio() -> void:
+	await get_tree().process_frame
+	var button := Button.new()
+	button.text = "UI audio"
+	button.position = Vector2(40, 40)
+	button.size = Vector2(160, 64)
+	button.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(button)
+	await get_tree().process_frame
+	var choice := AudioManager.UI_CHOICE_EVENT
+	var refused := AudioManager.UI_REFUSAL_EVENT
+	var sounds: Array[String] = []
+	var on_sound := func(path: String, _pos: Vector3) -> void: sounds.append(path)
+	AudioManager.event_requested.connect(on_sound)
+	var clicks: Array[bool] = []
+	button.pressed.connect(func() -> void: clicks.append(true))
+	_click(button)
+	_check("мышь: кнопка срабатывает и озвучивается один раз", clicks.size() == 1 and sounds == [choice], str(sounds))
+	sounds.clear()
+
+	button.grab_focus()
+	get_tree().paused = true
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	get_viewport().push_input(key, true)
+	key.pressed = false
+	get_viewport().push_input(key, true)
+	_check("клавиатура: событие запрашивается и на паузе", clicks.size() == 2 and sounds == [choice], str(sounds))
+	get_tree().paused = false
+	sounds.clear()
+
+	# В 4.8 стандартный ui_accept содержит только клавиши, привязку геймпада
+	# для проверки пути события добавляем на время сценария.
+	var joy_binding := InputEventJoypadButton.new()
+	joy_binding.button_index = JOY_BUTTON_A
+	joy_binding.device = -1
+	var had_binding := InputMap.action_has_event(&"ui_accept", joy_binding)
+	if not had_binding:
+		InputMap.action_add_event(&"ui_accept", joy_binding)
+	var joy := InputEventJoypadButton.new()
+	joy.button_index = JOY_BUTTON_A
+	joy.pressed = true
+	get_viewport().push_input(joy, true)
+	joy.pressed = false
+	get_viewport().push_input(joy, true)
+	if not had_binding:
+		InputMap.action_erase_event(&"ui_accept", joy_binding)
+	_check("геймпад с привязанным ui_accept: выбор звучит один раз", clicks.size() == 3 and sounds == [choice], str(sounds))
+	sounds.clear()
+
+	button.disabled = true
+	_click(button)
+	_check("недоступная кнопка даёт только звук отказа", clicks.size() == 3 and sounds == [refused], str(sounds))
+	sounds.clear()
+
+	button.disabled = false
+	button.set_meta(&"ui_sound", refused)
+	button.press()
+	_check("локальное переопределение меняет событие", sounds == [refused], str(sounds))
+	sounds.clear()
+
+	button.set_meta(&"ui_sound", "")
+	button.press()
+	_check("пустое событие оставляет кнопку беззвучной", sounds.is_empty(), str(sounds))
+	button.remove_meta(&"ui_sound")
+
+	remove_child(button)
+	add_child(button)
+	button.press()
+	_check("повторный вход кнопки в дерево не дублирует сигнал", sounds == [choice], str(sounds))
+	sounds.clear()
+
+	var was_loaded := AudioManager._loaded
+	AudioManager._loaded = false
+	button.press()
+	_check("без проекта byProd кнопка работает и запрашивает событие", sounds == [choice], str(sounds))
+	AudioManager._loaded = was_loaded
+	sounds.clear()
+
+	var option := OptionButton.new()
+	option.position = Vector2(40, 140)
+	option.size = Vector2(160, 64)
+	option.add_item("A")
+	option.add_item("B")
+	add_child(option)
+	_check("заполнение списка не запускает звук", sounds.is_empty(), str(sounds))
+	option.grab_focus()
+	option.press()
+	_check("список при открытии озвучивается один раз", sounds == [choice], str(sounds))
+	sounds.clear()
+	await get_tree().process_frame
+	var popup := option.get_popup()
+	popup.set_focused_item(1)
+	key.pressed = true
+	get_viewport().push_input(key, true)
+	key.pressed = false
+	get_viewport().push_input(key, true)
+	_check("выбор пункта списка запрашивает событие один раз", option.selected == 1 and sounds == [choice], str(sounds))
+	option.queue_free()
+	AudioManager.event_requested.disconnect(on_sound)
+	button.queue_free()
+	await get_tree().process_frame
+
+
+func _click(button: Button) -> void:
+	var point := button.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	get_viewport().push_input(motion, true)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.position = point
+	click.pressed = true
+	get_viewport().push_input(click, true)
+	click.pressed = false
+	get_viewport().push_input(click, true)
 
 
 ## Ставит громкость через настройки и отвечает, увидел ли её движок.

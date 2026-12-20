@@ -33,8 +33,6 @@ enum Phase {
 
 ## Событие byProd одного хода полотна — в любую сторону.
 @export var event_path: String = "event:/sfx/door"
-## Сигнал в событие, когда полотно доехало: звук не знает duration и держит петлю, пока его не остановят.
-@export var stop_signal: String = "stop"
 
 ## Текущая фаза; состояние, не настройка.
 var phase: Phase = Phase.CLOSED
@@ -42,6 +40,5 @@ var phase: Phase = Phase.CLOSED
 var progress: float = 0.0
 ## Сколько секунд дверь уже стоит открытой полностью.
 var held: float = 0.0
-## ByProdEventInstance текущего хода; null — дверь стоит. Тип Object: рантайма byProd может не быть, а ссылка на
-## класс валит парсер (как C_Footsteps.loop_instance).
+## ByProdEventInstance текущего хода; при развороте заменяется. [[Звук]]
 var sound: Object = null
