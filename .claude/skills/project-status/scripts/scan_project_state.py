@@ -3,7 +3,7 @@
 
   1. git — на чём стоим прямо сейчас (ветка, расхождение с origin,
      незакоммиченное, стэши).
-  2. Доска открытых задач в Задачи/Бэклог.md.
+  2. Открытые задачи в GitHub Issues.
   3. Код — literal TODO/FIXME/XXX-комментарии (высокая точность; слова вроде
      "placeholder" в этом проекте часто законный термин архитектуры, не
      недоделка, поэтому в широкий скан не берутся).
@@ -17,6 +17,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -89,43 +90,35 @@ def section_git(repo_root: Path) -> None:
     print(log)
 
 
-def section_kanban(repo_root: Path) -> None:
+def section_issues(repo_root: Path) -> None:
     print("=" * 70)
-    print("РОАДМАП — открытые задачи")
+    print("GITHUB ISSUES — открытые задачи")
     print("=" * 70)
 
-    board_path = repo_root / "docs" / "astral-genesis" / "Задачи" / "Бэклог.md"
-    if not board_path.is_file():
-        print(f"Нет доски {board_path.relative_to(repo_root)}")
+    try:
+        result = subprocess.run(
+            ["gh", "issue", "list", "--state", "open", "--limit", "1000",
+             "--json", "number,title,labels"],
+            cwd=repo_root, capture_output=True, text=True, encoding="utf-8",
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"  GitHub Issues недоступны: {error}")
         return
 
-    print(f"Доска: {board_path.relative_to(repo_root)}\n")
-    text = board_path.read_text(encoding="utf-8")
+    if result.returncode:
+        print(f"  GitHub Issues недоступны: {result.stderr.strip()}")
+        return
 
-    # Kanban-плагин Obsidian: h2-заголовок = колонка, "- [ ]"/"- [x]" ниже —
-    # карточки, до следующего h2 или "%% kanban:settings".
-    sections: dict[str, list[str]] = {}
-    current = None
-    for line in text.splitlines():
-        h2 = re.match(r"^##\s+(.+)$", line)
-        if h2:
-            current = h2.group(1).strip()
-            sections[current] = []
-            continue
-        if line.strip().startswith("%%"):
-            current = None
-            continue
-        if current is not None and re.match(r"^\s*-\s*\[[ xX]\]", line):
-            sections[current].append(line.strip())
-
-    for name, items in sections.items():
-        done = sum(1 for i in items if re.match(r"^-\s*\[[xX]\]", i))
-        print(f"### {name} ({done}/{len(items)} отмечено)")
-        if not items:
-            print("  (пусто)")
-        for item in items:
-            print(f"  {item}")
-        print()
+    issues = json.loads(result.stdout)
+    print(f"  Открыто: {len(issues)}")
+    if len(issues) == 1000:
+        print("  Достигнут лимит выдачи gh issue list.")
+    for issue in sorted(issues, key=lambda item: item["number"]):
+        labels = ", ".join(label["name"] for label in issue["labels"])
+        suffix = f" [{labels}]" if labels else ""
+        print(f"  #{issue['number']} {issue['title']}{suffix}")
+    print()
 
 
 def section_code_todos(repo_root: Path) -> None:
@@ -211,7 +204,7 @@ def main() -> int:
     repo_root = find_repo_root(Path(__file__).resolve())
 
     section_git(repo_root)
-    section_kanban(repo_root)
+    section_issues(repo_root)
     section_code_todos(repo_root)
     section_doc_gaps(repo_root)
     section_docs_sync(repo_root, skip_doc_check)
