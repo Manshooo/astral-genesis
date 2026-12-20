@@ -4,7 +4,8 @@ class_name RS_InteractionAction
 extends Resource
 
 ## [param entity] — интерактив с действием, [param interactor] — кто взаимодействует (обычно игрок, не обязателен).
-func execute(_entity: Entity, _interactor: Node = null) -> void:
+func execute(_entity: Entity, _interactor: Node = null) -> bool:
 	push_warning(
 		"RS_InteractionAction.execute() не переопределён в %s" % get_script().resource_path
 	)
+	return false

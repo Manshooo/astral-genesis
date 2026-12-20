@@ -6,5 +6,5 @@ extends RS_InteractionAction
 @export var tree_data: RS_SkillTree
 
 
-func execute(_entity: Entity, _interactor: Node = null) -> void:
-	UIManager.open_skill_tree(SkillManager, tree_data)
+func execute(_entity: Entity, _interactor: Node = null) -> bool:
+	return UIManager.open_skill_tree(SkillManager, tree_data)

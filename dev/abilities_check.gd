@@ -55,6 +55,9 @@ func _check_blocked_input() -> void:
 func _check_interaction(world: World) -> void:
 	var target := E_InteractableObject.new()
 	var calls: Array[Entity] = []
+	var sounds: Array[String] = []
+	var on_sound := func(path: String, _position: Vector3) -> void: sounds.append(path)
+	AudioManager.event_requested.connect(on_sound)
 	target.interacted.connect(func(entity: Entity) -> void: calls.append(entity))
 	target.component_resources = [C_Interactable.new(), C_Highlighted.new()]
 	world.add_entity(target)
@@ -68,8 +71,19 @@ func _check_interaction(world: World) -> void:
 		await get_tree().process_frame
 		if requires_body:
 			_check("без тела механизм не срабатывает", calls.is_empty())
+			_check("отказ звучит один раз", sounds == [S_InteractInput.FAILURE_EVENT])
 		else:
 			_check("доступное действие срабатывает один раз после обхода", calls == [target])
+			_check("успешное взаимодействие звучит один раз", sounds == [S_InteractInput.SUCCESS_EVENT])
+		sounds.clear()
+	# Доступ к терминалу есть, но самой карты пока нет: отказ приходит из действия.
+	target.actions = [A_OpenComplexMap.new()]
+	Input.action_press(&"interact")
+	ECS.process(0.016, "input")
+	Input.action_release(&"interact")
+	await get_tree().process_frame
+	_check("отказ самого действия тоже озвучен", sounds == [S_InteractInput.FAILURE_EVENT])
+	AudioManager.event_requested.disconnect(on_sound)
 	world.remove_entity(target)
 
 

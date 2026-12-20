@@ -20,7 +20,7 @@ func process(entities: Array[Entity], _components: Array, delta: float) -> void:
 			if motion.progress >= 1.0:
 				motion.phase = C_DoorMotion.Phase.OPEN
 				motion.held = 0.0
-				_stop_sound(motion)
+				_release_sound(motion)
 			_place_leaves(entity, motion)
 		elif motion.phase == C_DoorMotion.Phase.OPEN:
 			motion.held += delta
@@ -31,7 +31,7 @@ func process(entities: Array[Entity], _components: Array, delta: float) -> void:
 			motion.progress = maxf(0.0, motion.progress - step)
 			if motion.progress <= 0.0:
 				motion.phase = C_DoorMotion.Phase.CLOSED
-				_stop_sound(motion)
+				_release_sound(motion)
 			_place_leaves(entity, motion)
 
 
@@ -65,9 +65,7 @@ static func _set_interactive(door: Entity, enabled: bool) -> void:
 		inter.enabled = enabled
 
 
-## Событие двери — один ход: старт, петля, пока полотно едет, и окончание по сигналу stop ([[Звук]] §3а). Ход, развёрнутый
-## посередине, глушится сразу — его окончание (удар в упор) посреди проёма прозвучало бы ложно; новый старт перекрывает обрыв.
-## null от AudioManager — ход идёт молча.
+## Разовый звук запускается на каждый ход. При развороте предыдущий инстанс освобождается.
 static func _start_sound(door: Entity, motion: C_DoorMotion) -> void:
 	motion.sound = AudioManager.create_event_instance(motion.event_path)
 	if motion.sound == null:
@@ -76,12 +74,10 @@ static func _start_sound(door: Entity, motion: C_DoorMotion) -> void:
 	motion.sound.start()
 
 
-## Полотно доехало: сигнал окончания и владение — рантайму. Просто уронить ссылку нельзя: деструктор биндинга оборвал бы
-## звук окончания вместе с голосом.
-static func _stop_sound(motion: C_DoorMotion) -> void:
+## Полотно доехало: дать записи доиграть, даже если полотно движется быстрее неё.
+static func _release_sound(motion: C_DoorMotion) -> void:
 	if motion.sound == null:
 		return
-	motion.sound.send_signal(motion.stop_signal)
 	motion.sound.release_when_finished()
 	motion.sound = null
 

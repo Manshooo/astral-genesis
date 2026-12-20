@@ -18,12 +18,18 @@ func _ready() -> void:
 func _check_tabs() -> void:
 	var screen := SCREEN_SCENE.instantiate() as SkillTreeUI
 	add_child(screen)
+	var sounds: Array[String] = []
+	var on_sound := func(path: String, _position: Vector3) -> void: sounds.append(path)
+	AudioManager.event_requested.connect(on_sound)
 	ArchitectManager.save.skill_points = 1250
 	screen.setup(ArchitectManager, ArchitectManager.SKILL_TREE)
+	_check("открытие дерева само по себе не озвучивает выбор", sounds.is_empty())
 	_check("вход у Архитектора открывает его дерево", screen._graph._manager == ArchitectManager)
 	_check("сумма меньше тысячи отображается целиком", ArchitectManager.SKILL_TREE.amount_text(999) == "999")
 	_check("для эссенции включено сокращение от тысячи", ArchitectManager.SKILL_TREE.amount_text(1250) != "1250")
-	screen._switch_tab(0)
+	screen._tab_soul.press()
+	_check("нажатие кнопки вкладки озвучивает выбор один раз", sounds == [AudioManager.UI_CHOICE_EVENT], str(sounds))
+	AudioManager.event_requested.disconnect(on_sound)
 	_check("переключение на душу меняет дерево", screen._graph._manager == SkillManager)
 	_check("покупку слушает только открытая вкладка",
 			SkillManager.skill_unlocked.is_connected(screen._on_skill_unlocked)

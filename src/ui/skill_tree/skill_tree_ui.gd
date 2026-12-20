@@ -4,7 +4,6 @@ extends UI_MenuScreen
 
 ## Как долго держится строка «Ранг N открыт» (§7).
 const TOAST_TIME := 1.4
-const UNLOCK_EVENT := "event:/ui/skill_unlock"
 
 @onready var _graph: UI_SkillGraph = %Graph
 @onready var _card: UI_SkillCard = %Card
@@ -101,7 +100,6 @@ func _on_skill_unlocked(id: StringName, new_rank: int) -> void:
 	_show_card(id)
 	_card.flash()
 	_show_toast(tr("SKILL_UNLOCKED") % new_rank)
-	AudioManager.play_event_ui(UNLOCK_EVENT)
 
 
 func _refresh_wallet() -> void:

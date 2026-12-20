@@ -51,9 +51,7 @@ speed_multiplier = 1.5
 
 [sub_resource type="Resource" id="Resource_footsteps"]
 script = ExtResource("9_footsteps")
-event_path = "event:/sfx/walk"
 playback = 1
-tempo_parameter = "Param1"
 
 [sub_resource type="Resource" id="Resource_attack"]
 script = ExtResource("10_attack")

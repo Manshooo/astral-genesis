@@ -3,10 +3,10 @@
 class_name C_DecaySound
 extends Component
 
-## Зацикленное событие распада.
-@export var event_path: String = "event:/sfx/decay"
+## Зацикленное событие распада; пустое — звук выключен.
+@export var event_path: String = ""
 ## Float-параметр события, в который уходит напряжение; пустой — петля без параметра.
-@export var intensity_parameter: String = "Intensity"
+@export var intensity_parameter: String = ""
 ## Напряжение у порога, где петля только вступает.
 @export var intensity_calm: float = 1.0
 ## Напряжение на пустом кармане.

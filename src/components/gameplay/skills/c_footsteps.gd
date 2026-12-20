@@ -12,8 +12,8 @@ enum Playback {
 	LOOP,
 }
 
-## Событие в проекте byProd. Пути событий выглядят как "event:/имя".
-@export var event_path: String = "event:/footstep"
+## Событие в проекте byProd; пустое — тело ходит без звука.
+@export var event_path: String = ""
 
 @export var playback: Playback = Playback.PER_STEP
 

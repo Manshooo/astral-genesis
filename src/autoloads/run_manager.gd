@@ -20,6 +20,7 @@ const ENDING_SCENE := "res://src/ui/ending/ending_screen.tscn"
 const ENDING_FADE_DURATION := 1.4
 ## Экран итогов забега после потери стабильности души (имя осталось от экрана смерти).
 const DEATH_SCENE := "res://src/ui/death_screen/death_screen.tscn"
+const DEATH_EVENT := "event:/sfx/death"
 ## Сцена души-БФЖ: спавнится скриптом при входе в забег, а не лежит в world.tscn.
 const PLAYER_SCENE := "res://src/entities/player/e_player.tscn"
 
@@ -343,6 +344,7 @@ func die() -> void:
 
 	# Флаг до затемнения: за почти секунду живого мира второй распад прошёл бы проверку на граф.
 	_ending = true
+	AudioManager.play_event_non_spatial(DEATH_EVENT)
 
 	# Снимок ДО record_death() и _end_run(): они сносят то, из чего строится сводка.
 	RunStats.finish(RS_RunStats.OUTCOME_DEATH)
@@ -438,26 +440,27 @@ func travel_to(node_id: StringName) -> void:
 
 ## Игрок воспользовался дверью (A_TravelThroughDoor). Дверь в коридор не переносит, а открывается
 ## (S_DoorMotion.open); исключение — RS_LevelNode.door_teleports (хаб): игрока переставляют перед дверью.
-func use_door(door: Entity, target: StringName) -> void:
-	if not _in_run():
-		return
+func use_door(door: Entity, target: StringName) -> bool:
+	if not _in_run() or _traveling:
+		return false
 	var target_data := current_graph.get_node_data(target)
+	if target_data == null:
+		return false
 	var in_place := (
-		target_data != null
-		and target_data.role == RS_LevelNode.Role.CORRIDOR
+		target_data.role == RS_LevelNode.Role.CORRIDOR
 		and target_data.depth == current_depth
 	)
 	if not in_place:
 		travel_through_portal(target)
-		return
+		return true
 	var room := layer.room_of_door(door)
 	var room_data := current_graph.get_node_data(room.node_id) if room else null
 	if room_data != null and room_data.door_teleports:
 		var player := _player_node()
 		if player:
 			PlayerPlacement.in_front_of(player, door, room, plan_for_depth(current_depth))
-		return
-	S_DoorMotion.open(door)
+		return player != null
+	return S_DoorMotion.open(door)
 
 
 ## Игрок стоит в точке: если это клетка другого узла загруженного слоя, он становится текущим.

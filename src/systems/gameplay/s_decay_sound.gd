@@ -16,6 +16,8 @@ func deps() -> Dictionary[int, Array]:
 func process(entities: Array[Entity], _components: Array, _delta: float) -> void:
 	for entity in entities:
 		var sound := entity.get_component(C_DecaySound) as C_DecaySound
+		if sound.event_path.is_empty():
+			continue
 		var vitals := UI_HudMood.read_vitals(entity)
 		var d := UI_HudMood.decay(vitals.active()) if vitals else 0.0
 

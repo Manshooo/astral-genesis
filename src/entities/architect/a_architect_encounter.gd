@@ -4,7 +4,7 @@ extends RS_InteractionAction
 ## чтобы не искать, где прокачать). Награда привязана к узлу (WorldSave.claim_node_reward), не к сущности — комната пересобирается из сида.
 
 
-func execute(_entity: Entity, _interactor: Node = null) -> void:
+func execute(_entity: Entity, _interactor: Node = null) -> bool:
 	# Текущий узел — комната артефакта; пустой он только вне забега: награды нет, экран есть.
 	if WorldSave.claim_node_reward(RunManager.current_node_id):
 		var reward: int = GameConfig.config.architect_essence_reward
@@ -12,4 +12,4 @@ func execute(_entity: Entity, _interactor: Node = null) -> void:
 		# В разбивку сводки забега: эссенция приходит из нескольких источников.
 		RunStats.credit(RS_RunStats.ESSENCE_ARCHITECT, reward)
 	ArchitectManager.mark_met()
-	UIManager.open_skill_tree(ArchitectManager)
+	return UIManager.open_skill_tree(ArchitectManager)
