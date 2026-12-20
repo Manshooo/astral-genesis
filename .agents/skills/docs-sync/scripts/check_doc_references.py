@@ -10,10 +10,6 @@ src/ или addons/ (кроме addons/gecs — апстрим-сабмодул�
 Не автофикс: регулярка ловит и случайные совпадения (например, обычные слова
 в обратных кавычках) — список нужно проверить глазами, а не применять слепо.
 
-По умолчанию пропускает docs/astral-genesis/Задачи/ (роадмап намеренно
-описывает ещё не реализованный код) — добавить --include-roadmap, чтобы
-включить и его.
-
 Места, где в обратных кавычках стоят не наши имена (гипотетические C_Idle,
 C_State, компоненты внешнего example_card_game), помечаются в вики
 комментарием в конце самой строки:
@@ -32,7 +28,7 @@ C_State, компоненты внешнего example_card_game), помеча�
 stderr.
 
 Использование:
-    python check_doc_references.py [--include-roadmap]
+    python check_doc_references.py
 """
 from __future__ import annotations
 
@@ -61,14 +57,11 @@ def find_repo_root(start: Path) -> Path:
     raise SystemExit("Не найден project.godot — запускать внутри репозитория")
 
 
-def collect_doc_files(repo_root: Path, include_roadmap: bool) -> list[Path]:
+def collect_doc_files(repo_root: Path) -> list[Path]:
     docs = [repo_root / name for name in ("AGENTS.md", "CLAUDE.md", "README.md")]
     vault = repo_root / "docs" / "astral-genesis"
-    roadmap = vault / "Задачи"
     for path in sorted(vault.rglob("*.md")):
         if ".obsidian" in path.parts:
-            continue
-        if not include_roadmap and roadmap in path.parents:
             continue
         docs.append(path)
     return [d for d in docs if d.exists()]
@@ -199,9 +192,8 @@ def check_wikilinks(repo_root: Path) -> dict[str, list[tuple[int, str]]]:
 
 
 def main() -> int:
-    include_roadmap = "--include-roadmap" in sys.argv
     repo_root = find_repo_root(Path(__file__).resolve())
-    doc_files = collect_doc_files(repo_root, include_roadmap)
+    doc_files = collect_doc_files(repo_root)
     code_blob = collect_code_text(repo_root)
 
     stale_idents = check_identifiers(doc_files, code_blob, repo_root)

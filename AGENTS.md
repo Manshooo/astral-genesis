@@ -10,6 +10,7 @@ Guidance for Codex when working in this repository.
 
 ## Working rules
 
+- **Task tracking lives in GitHub Issues.** Record open tasks, bugs and design questions there. Project documentation describes the implemented game and does not link to open tasks.
 - **Research the topic on the internet before starting a task.** Before planning or writing code, gather what is known about the subject — Godot docs for the APIs involved, established practices, known pitfalls — with web search, and only then propose the plan. Memory of an engine that moves this fast is not a source.
 
 ## Project
@@ -114,6 +115,5 @@ Autoloads (`src/autoloads/`), in declaration order: `GameConfig`, `SettingsManag
 | HUD, карты, меню и настройки | [Интерфейс](docs/astral-genesis/how-to/Интерфейс.md) |
 | Запуск проверок и изоляция сохранений | [Проверки](docs/astral-genesis/how-to/Проверки.md) |
 | Lore                                                                                                                   | [История](docs/astral-genesis/История.md)                                                       |
-| Открытые задачи и идеи | [Бэклог](docs/astral-genesis/Задачи/Бэклог.md) и [Обдумать](docs/astral-genesis/Задачи/Обдумать.md) |
 
 Four skills maintain and exercise all of the above: **`docs-sync`** (keep docs, code comments and this map true to the code), **`gameplay-testing`** (write and run the headless checks, plus the playtest checklist), **`commit-message`** (draft commit messages in the project's actual voice), and **`project-status`** (what's in progress, what's planned, what loose ends remain — calls `docs-sync` for the documentation side).
