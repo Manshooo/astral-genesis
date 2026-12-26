@@ -422,8 +422,7 @@ func _body_id(node_id: StringName, room_entity: Entity, body: Node) -> StringNam
 	return StringName("%s/%s" % [node_id, room_entity.get_path_to(body)])
 
 
-## Штампует C_DoorPortal на двери комнаты: за каждой — ветка, которую план поставил на её грань (RS_LayerPlan.door_faces). По граням, не по рёбрам: две двери законно ведут в одну ветку. Дверь сборной комнаты
-## грань знает, запечённая получает по стене (клетка комнаты и сторона). Дверь без ветки — план и сцена разошлись: заваривается с предупреждением, а не уводит не туда.
+## Две двери могут вести в одну ветку, поэтому привязываем их по граням плана. [[Цикл забега]]
 func _bind_doors(spawned: SpawnedRoom, node_data: RS_LevelNode, plan: RS_LayerPlan) -> Array[Entity]:
 	var doors: Array[Entity] = []
 	for e in spawned.children:
@@ -433,6 +432,7 @@ func _bind_doors(spawned: SpawnedRoom, node_data: RS_LevelNode, plan: RS_LayerPl
 
 	var faces: Dictionary = plan.door_faces.get(node_data.id, {})
 	var anchor: Vector3i = plan.cells.get(node_data.id, Vector3i.ZERO)
+	var room_name := DoorVisual.room_name_key(node_data)
 	for door in doors:
 		if not spawned.door_faces.has(door):
 			# Сторона стены — в осях сцены; в мир её переводит поворот комнаты.
@@ -443,11 +443,12 @@ func _bind_doors(spawned: SpawnedRoom, node_data: RS_LevelNode, plan: RS_LayerPl
 		var target: StringName = faces.get(face, &"")
 		if target == &"":
 			push_warning("LayerStreamer: у двери '%s' узла '%s' нет ветки за стороной %s" % [door.name, node_data.id, RS_RoomLayout.side_name(face.w)])
-			_seal_door(door)
-			continue
 		var portal := C_DoorPortal.new()
 		portal.target_node_id = target
 		door.add_component(portal)
+		var visual := door.get_node_or_null(^"Visual") as DoorVisual
+		if visual:
+			visual.bind(node_data, room_name, graph.get_node_data(target), portal)
 	return doors
 
 

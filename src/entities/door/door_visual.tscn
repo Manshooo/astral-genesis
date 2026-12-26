@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" uid="uid://djmjulnyrgth6" path="res://assets/props/interactive/SM_door_double/SM_door_double.glb" id="1_mesh"]
+[ext_resource type="Script" uid="uid://c4engatsek0pf" path="res://src/entities/door/door_visual.gd" id="2_visual"]
+[ext_resource type="PackedScene" path="res://src/entities/door/door_label.tscn" id="3_label"]
+[ext_resource type="FontVariation" path="res://assets/fonts/golos_semibold.tres" id="4_font"]
+
+[node name="Visual" instance=ExtResource("1_mesh")]
+script = ExtResource("2_visual")
+
+[node name="CorridorCode" parent="door_leaf_L" instance=ExtResource("3_label")]
+unique_name_in_owner = true
+transform = Transform3D(0.78, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.48, 0.181)
+auto_translate_mode = 2
+
+[node name="InsideLock" type="Label3D" parent="door_leaf_L"]
+unique_name_in_owner = true
+transform = Transform3D(0.76, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.14, 0.181)
+pixel_size = 0.0044
+double_sided = false
+modulate = Color(1, 0.48, 0.19, 1)
+font = ExtResource("4_font")
+font_size = 27
+outline_size = 4
+uppercase = true
+
+[node name="RoomName" parent="door_leaf_L" instance=ExtResource("3_label")]
+unique_name_in_owner = true
+transform = Transform3D(-0.78, 0, 0, 0, 1, 0, 0, 0, -1, 0, 3.48, -0.181)
+font_size = 38
+autowrap_mode = 2
+width = 314.0
+line_spacing = -11.0
+
+[node name="RoomCode" parent="door_leaf_R" instance=ExtResource("3_label")]
+unique_name_in_owner = true
+transform = Transform3D(-0.78, 0, 0, 0, 1, 0, 0, 0, -1, 0, 3.48, -0.181)
+auto_translate_mode = 2
+
+[node name="OutsideLock" type="Label3D" parent="door_leaf_R"]
+unique_name_in_owner = true
+transform = Transform3D(-0.76, 0, 0, 0, 1, 0, 0, 0, -1, 0, 3.14, -0.181)
+pixel_size = 0.0044
+double_sided = false
+modulate = Color(1, 0.48, 0.19, 1)
+font = ExtResource("4_font")
+font_size = 27
+outline_size = 4
+uppercase = true
+
+[node name="CorridorName" parent="door_leaf_R" instance=ExtResource("3_label")]
+unique_name_in_owner = true
+transform = Transform3D(0.78, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.48, 0.181)
+font_size = 38
