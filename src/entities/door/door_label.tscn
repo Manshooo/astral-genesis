@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="FontVariation" path="res://assets/fonts/golos_semibold.tres" id="1_font"]
+[ext_resource type="Texture2D" uid="uid://ltmnp5ggyvkb" path="res://assets/props/interactive/door_plate.svg" id="2_plate"]
+
+[node name="Marking" type="Label3D"]
+pixel_size = 0.0044
+visible = false
+double_sided = false
+modulate = Color(0.76, 0.79, 0.74, 1)
+font = ExtResource("1_font")
+font_size = 46
+outline_size = 0
+uppercase = true
+
+[node name="Plate" type="Sprite3D" parent="."]
+texture = ExtResource("2_plate")
+position = Vector3(0, 0, -0.001)
+scale = Vector3(1, 0.85, 1)
+pixel_size = 0.0025
+double_sided = false
+render_priority = -1
+modulate = Color(0.89, 0.89, 0.89, 1)
