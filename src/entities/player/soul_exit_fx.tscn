@@ -4,6 +4,18 @@
 [ext_resource type="Shader" path="res://src/entities/player/soul_decay_particles.gdshader" id="2_particles"]
 [ext_resource type="Material" path="res://assets/materials/MAT_body_decay.tres" id="3_decay"]
 [ext_resource type="PackedScene" path="res://src/entities/player/soul_transfer_fx.tscn" id="4_transfer"]
+[ext_resource type="Shader" path="res://src/entities/player/soul_decay_filaments.gdshader" id="5_filaments"]
+
+[sub_resource type="ShaderMaterial" id="Material_filaments"]
+shader = ExtResource("5_filaments")
+
+[sub_resource type="PlaneMesh" id="Filament_strip"]
+subdivide_depth = 31
+
+[sub_resource type="MultiMesh" id="Filament_mesh"]
+resource_local_to_scene = true
+transform_format = 1
+mesh = SubResource("Filament_strip")
 
 [sub_resource type="ShaderMaterial" id="Material_particles"]
 shader = ExtResource("2_particles")
@@ -50,6 +62,7 @@ turbulence_influence_min = 0.03
 turbulence_influence_max = 0.08
 
 [sub_resource type="ParticleProcessMaterial" id="Process_vapor"]
+resource_local_to_scene = true
 emission_shape = 3
 emission_box_extents = Vector3(0.3, 0.8, 0.3)
 direction = Vector3(0, 1, 0)
@@ -109,12 +122,13 @@ visibility_aabb = AABB(-10, -5, -10, 20, 10, 20)
 process_material = SubResource("Process_vapor")
 draw_pass_1 = SubResource("QuadMesh_card")
 
-[node name="Attractor" type="GPUParticlesAttractorSphere3D" parent="."]
+[node name="Filaments" type="MultiMeshInstance3D" parent="."]
 unique_name_in_owner = true
-top_level = true
-cull_mask = 4
-strength = 14.0
-attenuation = 0.2
-radius = 10.0
+visible = false
+layers = 4
+cast_shadow = 0
+gi_mode = 0
+material_override = SubResource("Material_filaments")
+multimesh = SubResource("Filament_mesh")
 
 [node name="Transfer" parent="." instance=ExtResource("4_transfer")]
