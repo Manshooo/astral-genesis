@@ -1202,7 +1202,7 @@ follow_viewport_enabled = true
 [node name="MainMenuUi" parent="CanvasLayer" unique_id=7691044 instance=ExtResource("2_conk4")]
 
 [node name="SM_door_double" parent="." unique_id=74968818 instance=ExtResource("9_1m5cf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.020218, 1.1920929e-07, -7.978514)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -8)
 
 [editable path="Lab/ScientistEaten"]
 [editable path="Lab/ScientistEaten/Visual"]

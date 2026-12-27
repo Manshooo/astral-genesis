@@ -8,6 +8,8 @@
 [node name="Visual" instance=ExtResource("1_mesh")]
 script = ExtResource("2_visual")
 
+[node name="door_leaf_L_mesh" parent="door_leaf_L" index="0" groups=["outline_target"]]
+
 [node name="CorridorCode" parent="door_leaf_L" instance=ExtResource("3_label")]
 unique_name_in_owner = true
 transform = Transform3D(0.78, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.48, 0.181)
@@ -31,6 +33,8 @@ font_size = 38
 autowrap_mode = 2
 width = 314.0
 line_spacing = -11.0
+
+[node name="door_leaf_R_mesh" parent="door_leaf_R" index="0" groups=["outline_target"]]
 
 [node name="RoomCode" parent="door_leaf_R" instance=ExtResource("3_label")]
 unique_name_in_owner = true
