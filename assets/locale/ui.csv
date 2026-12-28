@@ -1,4 +1,16 @@
 keys,ru,en
+PRINT_CONFIRM,ПЕЧАТЬ,PRINT
+CONFIRM_QUESTION,Вы уверены?,Are you sure?
+CONFIRM_CANCEL,Отмена,Cancel
+CONFIRM_CONTINUE,Продолжить,Continue
+PRINT_TEMPLATES,Образцы,Samples
+PRINT_STATS,БАЗОВЫЕ ХАРАКТЕРИСТИКИ,BASE STATS
+PRINT_LIFETIME,Запас тела,Body lifespan
+PRINT_SECONDS,%d с,%d s
+PRINT_SPEED,Скорость,Speed
+PRINT_MPS,%.1f м/с,%.1f m/s
+PRINT_DAMAGE,Урон,Damage
+PRINT_LOCKED,Образец недоступен,Sample unavailable
 RUN_SUMMARY_TITLE_DEATH,СОЗНАНИЕ УГАСЛО,CONSCIOUSNESS FADED
 RUN_SUMMARY_SUBTITLE_DEATH,"Душа потеряла стабильность, не найдя нового тела.","The soul lost its stability, finding no new body."
 RUN_SUMMARY_HEADING,ИТОГИ ЗАБЕГА,RUN SUMMARY

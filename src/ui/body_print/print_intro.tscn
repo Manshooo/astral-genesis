@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/ui/body_print/print_intro.gd" id="script"]
+[ext_resource type="PackedScene" path="res://src/ui/body_print/body_selector.tscn" id="menu"]
+[ext_resource type="PackedScene" path="res://src/entities/player/soul_visual.tscn" id="soul"]
+
+[sub_resource type="StandardMaterial3D" id="display"]
+resource_local_to_scene = true
+shading_mode = 0
+
+[sub_resource type="QuadMesh" id="panel"]
+size = Vector2(0.647, 0.361)
+
+[node name="PrintIntro" type="Node3D"]
+physics_interpolation_mode = 2
+script = ExtResource("script")
+
+[node name="Camera" type="Camera3D" parent="."]
+current = true
+near = 0.018
+fov = 46.0
+
+[node name="Monitor" type="MeshInstance3D" parent="."]
+visible = false
+material_override = SubResource("display")
+cast_shadow = 0
+mesh = SubResource("panel")
+
+[node name="Pulse" type="OmniLight3D" parent="."]
+light_color = Color(0.57, 0.33, 1, 1)
+light_energy = 0.0
+omni_range = 1.7
+
+[node name="Spirit" parent="." instance=ExtResource("soul")]
+visible = false
+visual_scale = 0.58
+trail_seconds = 0.76
+
+[node name="Over" type="CanvasLayer" parent="."]
+layer = 80
+
+[node name="Selector" parent="Over" instance=ExtResource("menu")]
+
+[node name="Skip" type="Label" parent="Over"]
+visible = false
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -264.0
+offset_top = -61.0
+offset_right = -38.0
+offset_bottom = -25.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.83, 0.86, 1, 0.82)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = "ENDING_SKIP_HINT"
+horizontal_alignment = 2

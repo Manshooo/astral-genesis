@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/ui/icons/lock.svg" id="lock"]
+
+[sub_resource type="StyleBoxFlat" id="inactive"]
+bg_color = Color(0.068, 0.078, 0.12, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.155, 0.167, 0.235, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="LockedSample" type="Button"]
+custom_minimum_size = Vector2(96, 96)
+size_flags_horizontal = 3
+size_flags_vertical = 3
+tooltip_text = "PRINT_LOCKED"
+focus_mode = 0
+disabled = true
+theme_override_styles/disabled = SubResource("inactive")
+theme_override_constants/icon_max_width = 26
+theme_override_colors/icon_disabled_color = Color(0.4, 0.43, 0.57, 0.74)
+icon = ExtResource("lock")
+icon_alignment = 1

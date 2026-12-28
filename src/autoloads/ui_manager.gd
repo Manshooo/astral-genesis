@@ -7,6 +7,7 @@ const SKILL_TREE_SCENE = preload("res://src/ui/skill_tree/skill_tree_ui.tscn")
 const COMPLEX_MAP_SCENE = preload("res://src/ui/map/complex_map_screen.tscn")
 const BANK_CHOICE_SCENE = preload("res://src/ui/bank_choice/bank_choice_screen.tscn")
 const STATS_PANEL_SCENE = preload("res://src/ui/stats_panel/stats_panel.tscn")
+const CONFIRM_DIALOG := preload("res://src/ui/confirm_dialog/confirm_dialog.tscn")
 
 ## Включать из игровой сцены: влияет на автопаузу по Esc и возврат курсора в захват.
 var enabled: bool = false
@@ -95,6 +96,18 @@ func push_screen(
 		get_tree().paused = true
 	# Курсор всегда виден, пока на стеке есть хотя бы один экран
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## Тексты задаёт вызывающий экран. Закрытие через Esc равносильно отмене.
+func confirm(question: String, cancel_text: String, confirm_text: String) -> bool:
+	var dialog := CONFIRM_DIALOG.instantiate()
+	var focus := get_viewport().gui_get_focus_owner()
+	push_screen(dialog)
+	dialog.setup(question, cancel_text, confirm_text)
+	await dialog.tree_exited
+	if is_instance_valid(focus) and focus.is_visible_in_tree():
+		focus.grab_focus()
+	return dialog.accepted
 
 
 ## Закрывает верхний экран стека.
