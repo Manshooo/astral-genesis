@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/entities/bioprinter/soldier_sample.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/characters/SK_soldier/SK_soldier.tscn" id="2"]
+[ext_resource type="AnimationLibrary" path="res://assets/characters/_rigs/humanoid/ANIM_humanoid.glb" id="3"]
+[ext_resource type="Shader" path="res://src/entities/bioprinter/deposition.gdshader" id="4"]
+[ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_soldier_olive_albedo.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_soldier_orm.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/characters/SK_soldier/textures/T_soldier_n.png" id="7"]
+
+[sub_resource type="ShaderMaterial" id="Wet"]
+shader = ExtResource("4")
+shader_parameter/albedo_map = ExtResource("5")
+shader_parameter/orm_map = ExtResource("6")
+shader_parameter/normal_map = ExtResource("7")
+
+[node name="Sample" type="Node3D" node_paths=PackedStringArray("actor")]
+script = ExtResource("1")
+actor = NodePath("Visual/scientist_skel/Skeleton3D/soldier")
+deposition = SubResource("Wet")
+
+[node name="Visual" parent="." instance=ExtResource("2")]
+
+[node name="Pose" type="AnimationPlayer" parent="."]
+root_node = NodePath("../Visual")
+libraries/human = ExtResource("3")

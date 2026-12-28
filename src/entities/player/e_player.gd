@@ -3,10 +3,12 @@
 class_name E_Player
 extends Entity
 
+const CameraRigScript := preload("res://src/entities/player/camera_rig.gd")
+
 ## Глаза надетой формы (их ставит O_BodyForm): отсюда второй луч прицела, сюда смотрит враг.
 @onready var eyes: Node3D = $Eyes
 ## Риг камеры от третьего лица (top_level): опора, плечо вбок, плечо назад. Ставит S_ThirdPersonCamera.
-@onready var camera_rig: Node3D = $CameraRig
+@onready var camera_rig: CameraRigScript = $CameraRig
 @onready var shoulder: SpringArm3D = $CameraRig/Shoulder
 @onready var arm: SpringArm3D = $CameraRig/Shoulder/Arm
 ## Камера, которая рисует кадр.

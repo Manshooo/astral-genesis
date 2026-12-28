@@ -1,11 +1,12 @@
 [gd_scene format=3 uid="uid://uxxvljhmbg86"]
 
+[ext_resource type="PackedScene" path="res://assets/props/SM_vale_workstation/SM_vale_workstation.glb" id="desk"]
 [ext_resource type="Script" uid="uid://dcbx4x7wuxqdi" path="res://src/levels/procedural/rooms/room_template.gd" id="1_hub"]
 [ext_resource type="Script" uid="uid://b6k13gc2m4e5s" path="res://addons/gecs/ecs/component.gd" id="2_component"]
 [ext_resource type="Script" uid="uid://d3it37nh6j7in" path="res://src/components/level/c_room_shell.gd" id="3_shell"]
 [ext_resource type="Resource" uid="uid://cc13xk6btj5eg" path="res://data/room_walls_p.tres" id="4_walls"]
 [ext_resource type="PackedScene" uid="uid://cf6cx3bnpefhp" path="res://assets/levels/SM_room_P_shell_2x2x1/SM_room_P_shell_2x2x1.glb" id="5_mesh"]
-[ext_resource type="PackedScene" uid="uid://1d4bjood4d0l" path="res://src/entities/incubator/e_incubator.tscn" id="6_8py54"]
+[ext_resource type="PackedScene" path="res://src/entities/bioprinter/e_bioprinter.tscn" id="6_8py54"]
 [ext_resource type="PackedScene" uid="uid://f5i4a5l3ph2j" path="res://src/entities/body/e_body_walker.tscn" id="10_walker"]
 [ext_resource type="PackedScene" path="res://src/entities/enemy/e_enemy_scientist.tscn" id="11_enemy"]
 [ext_resource type="PackedScene" uid="uid://d3t4v6ivh52c6" path="res://src/entities/map_terminal/e_map_terminal.tscn" id="12_map_terminal"]
@@ -35,8 +36,17 @@ component_resources = Array[ExtResource("2_component")]([SubResource("Shell")])
 
 [node name="Visual" parent="." unique_id=1533979703 instance=ExtResource("5_mesh")]
 
-[node name="Incubator" parent="." unique_id=1341953754 instance=ExtResource("6_8py54")]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.183491, 0, 7.2450595)
+[node name="Workstation" parent="." instance=ExtResource("desk")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 5.7, 0, 3.65)
+
+[node name="DeskLight" type="OmniLight3D" parent="Workstation"]
+position = Vector3(-0.55, 1.43, 0.18)
+light_color = Color(0.71, 0.9, 1, 1)
+light_energy = 0.65
+omni_range = 1.9
+
+[node name="Bioprinter" parent="." unique_id=1341953754 instance=ExtResource("6_8py54")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 6.84)
 
 [node name="SpawnPoint" type="Node3D" parent="." unique_id=637048266]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38543534, 0.8, -0.79322445)

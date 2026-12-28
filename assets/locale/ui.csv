@@ -95,6 +95,7 @@ MAP_TYPE_CREATURE_CONTAINMENT,Содержание существ,Creature conta
 MAP_TYPE_ARTIFACT_CONTAINMENT,Содержание артефактов,Artifact containment
 MAP_TYPE_RECREATION,Отдых и досуг,Recreation
 HUD_PROMPT_SKILL_TREE,Древо навыков,Skill tree
+HUD_PROMPT_PRINT_SAMPLE,Печать образца X-16,Print X-16 specimen
 HUD_PROMPT_NEEDS_BODY,Нужно тело: %s,Needs a body: %s
 HUD_PROMPT_NEEDS_BODY_BARE,Нужно тело,Needs a body
 HUD_MSG_LOCKED_NEEDS,Заперто. Нужен %s,Locked. Requires %s

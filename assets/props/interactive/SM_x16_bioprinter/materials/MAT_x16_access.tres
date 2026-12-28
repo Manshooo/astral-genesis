@@ -1,0 +1,12 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/props/interactive/SM_x16_bioprinter/materials/lab_enamel.gdshader" id="3_enamel"]
+
+[ext_resource type="Texture2D" path="res://assets/props/interactive/SM_x16_bioprinter/textures/T_x16_access_albedo.png" id="1_color"]
+[ext_resource type="Texture2D" path="res://assets/props/interactive/SM_x16_bioprinter/textures/T_x16_access_orm.png" id="2_orm"]
+
+[resource]
+resource_name = "MAT_x16_access"
+shader = ExtResource("3_enamel")
+shader_parameter/albedo_map = ExtResource("1_color")
+shader_parameter/orm_map = ExtResource("2_orm")
