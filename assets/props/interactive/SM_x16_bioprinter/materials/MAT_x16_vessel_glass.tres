@@ -1,0 +1,31 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" uid="uid://c3mmrevmkanwd" path="res://assets/shared/shaders/glass_refraction.gdshader" id="1_refraction"]
+
+[sub_resource type="FastNoiseLite" id="Noise_liquid"]
+noise_type = 3
+frequency = 0.026
+fractal_octaves = 3
+
+[sub_resource type="NoiseTexture2D" id="Tex_liquid"]
+width = 128
+height = 128
+seamless = true
+noise = SubResource("Noise_liquid")
+
+[resource]
+resource_name = "MAT_x16_vessel_glass"
+render_priority = -2
+shader = ExtResource("1_refraction")
+shader_parameter/albedo = Color(0.69, 0.61, 0.88, 0.065)
+shader_parameter/specular = 0.45
+shader_parameter/roughness = 0.12
+shader_parameter/refraction_shift = 0.003
+shader_parameter/liquid_color = Color(0.43, 0.41, 0.59, 1)
+shader_parameter/liquid_energy = 0.49
+shader_parameter/liquid_density = 0.4
+shader_parameter/murk_blur = 0.65
+shader_parameter/sway_noise = SubResource("Tex_liquid")
+shader_parameter/sway_shift = 0.0006
+shader_parameter/sway_scale = 1.15
+shader_parameter/sway_speed = 0.03

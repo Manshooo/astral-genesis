@@ -19,11 +19,8 @@ void fragment() {
 	float profile;
 	if (decay_concept == 1) {
 		profile = 1.0 - smoothstep(0.52, 0.72, abs(p.x + p.y * 0.3) + abs(p.y) * 0.8);
-	} else if (decay_concept == 2) {
-		profile = pow(max(0.0, 1.0 - length(p)), 2.7);
 	} else {
-		p.x += 0.10 * sin(p.y * 4.0);
-		profile = (1.0 - smoothstep(0.045, 0.28, abs(p.x))) * (1.0 - p.y * p.y);
+		profile = pow(max(0.0, 1.0 - length(p)), 2.7);
 	}
 	ALBEDO = mix(warm, pale, profile);
 	EMISSION = ALBEDO * (0.35 + 1.1 * profile);

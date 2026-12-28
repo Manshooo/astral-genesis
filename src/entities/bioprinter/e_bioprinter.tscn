@@ -1,0 +1,157 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://src/entities/bioprinter/print_cycle.tscn" id="12_print"]
+[ext_resource type="Script" uid="uid://ebxavm5qyxcf" path="res://src/entities/interactable/e_interactable_object.gd" id="13_button"]
+
+[ext_resource type="Script" uid="uid://bin0h22anh3cl" path="res://src/entities/incubator/e_incubator.gd" id="1_jjamn"]
+[ext_resource type="Script" uid="uid://bbm1wuaam7ku2" path="res://src/resources/interaction/rs_interaction_action.gd" id="2_nijex"]
+[ext_resource type="Script" uid="uid://bi6krwy7ber7m" path="res://src/resources/interaction/a_open_skill_tree.gd" id="3_0scx7"]
+[ext_resource type="Script" uid="uid://b6k13gc2m4e5s" path="res://addons/gecs/ecs/component.gd" id="4_0as6p"]
+[ext_resource type="Script" uid="uid://ccafy2i1kdi4a" path="res://src/components/gameplay/c_interactable.gd" id="5_qweb3"]
+[ext_resource type="Script" uid="uid://ccb3xm8fbdion" path="res://src/components/rendering/c_visual_root.gd" id="6_vroot"]
+[ext_resource type="PackedScene" uid="uid://dvwwkd6m205te" path="res://assets/props/interactive/SM_x16_bioprinter/SM_x16_bioprinter.glb" id="7_model"]
+[ext_resource type="Script" uid="uid://c7lby3eb4b75y" path="res://src/entities/bioprinter/bioprinter_flask.gd" id="8_motion"]
+[ext_resource type="Shader" uid="uid://882jmfp7wqvr" path="res://src/entities/bioprinter/electrode_cable.gdshader" id="9_cable"]
+[ext_resource type="Texture2D" path="res://assets/props/interactive/SM_x16_bioprinter/textures/T_x16_neural_albedo.png" id="10_color"]
+[ext_resource type="Texture2D" path="res://assets/props/interactive/SM_x16_bioprinter/textures/T_x16_neural_orm.png" id="11_orm"]
+[ext_resource type="Shader" path="res://src/entities/bioprinter/specimen.gdshader" id="14_specimen"]
+
+[sub_resource type="ShaderMaterial" id="Specimen"]
+shader = ExtResource("14_specimen")
+shader_parameter/albedo_map = ExtResource("10_color")
+shader_parameter/orm_map = ExtResource("11_orm")
+
+[sub_resource type="ShaderMaterial" id="Cable"]
+shader = ExtResource("9_cable")
+shader_parameter/albedo_map = ExtResource("10_color")
+shader_parameter/orm_map = ExtResource("11_orm")
+
+[sub_resource type="Resource" id="SkillTreeAction"]
+script = ExtResource("3_0scx7")
+metadata/_custom_type_script = "uid://bi6krwy7ber7m"
+
+[sub_resource type="Resource" id="SkillTreePrompt"]
+script = ExtResource("5_qweb3")
+prompt_text = "HUD_PROMPT_SKILL_TREE"
+requires_body = true
+metadata/_custom_type_script = "uid://ccafy2i1kdi4a"
+
+[sub_resource type="Resource" id="PanelOnly"]
+script = ExtResource("6_vroot")
+path = NodePath("Model/printer_mount/body_selector")
+
+[sub_resource type="Curve" id="Curve_bubble_life"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.12, 1), 0.0, 0.0, 0, 0, Vector2(0.85, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="CurveTexture" id="Scale_bubble_life"]
+curve = SubResource("Curve_bubble_life")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_jn0qy"]
+emission_shape = 6
+emission_ring_axis = Vector3(0, 1, 0)
+emission_ring_height = 0.02
+emission_ring_radius = 0.317
+emission_ring_inner_radius = 0.236
+emission_ring_cone_angle = 90.0
+direction = Vector3(0, 1, 0)
+spread = 1.6
+initial_velocity_min = 0.35
+initial_velocity_max = 0.6
+gravity = Vector3(0, 0.15, 0)
+scale_min = 0.4
+scale_curve = SubResource("Scale_bubble_life")
+
+[sub_resource type="StandardMaterial3D" id="Mat_bubble"]
+shading_mode = 0
+albedo_color = Color(0.9, 0.85, 1, 1)
+
+[sub_resource type="SphereMesh" id="Mesh_bubble"]
+material = SubResource("Mat_bubble")
+radius = 0.0075
+height = 0.015
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxShape3D" id="PanelShape"]
+size = Vector3(0.585, 0.63, 0.372)
+
+[sub_resource type="Resource" id="PrintPrompt"]
+resource_local_to_scene = true
+script = ExtResource("5_qweb3")
+prompt_text = "HUD_PROMPT_PRINT_SAMPLE"
+requires_body = true
+
+[sub_resource type="Resource" id="PrintPanel"]
+script = ExtResource("6_vroot")
+path = NodePath("../Model/printer_mount/rectifier")
+
+[sub_resource type="BoxShape3D" id="PrintBox"]
+size = Vector3(0.96, 1.42, 0.21)
+
+[node name="Bioprinter" type="Node3D" unique_id=522577828]
+script = ExtResource("1_jjamn")
+actions = Array[ExtResource("2_nijex")]([SubResource("SkillTreeAction")])
+component_resources = Array[ExtResource("4_0as6p")]([SubResource("SkillTreePrompt"), SubResource("PanelOnly")])
+
+[node name="Model" parent="." instance=ExtResource("7_model")]
+
+[node name="PrintSwitch" type="Node3D" parent="."]
+script = ExtResource("13_button")
+component_resources = Array[ExtResource("4_0as6p")]([SubResource("PrintPrompt"), SubResource("PrintPanel")])
+
+[node name="InteractBody" type="StaticBody3D" parent="PrintSwitch"]
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PrintSwitch/InteractBody"]
+position = Vector3(1.775, 0.933, 0.907)
+shape = SubResource("PrintBox")
+
+[node name="PrintCycle" parent="." instance=ExtResource("12_print")]
+
+[node name="InteractBody" type="StaticBody3D" parent="."]
+collision_layer = 8
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="InteractBody"]
+position = Vector3(-1.535, 1.188, 1.013)
+shape = SubResource("PanelShape")
+
+[node name="Flask" type="Node3D" parent="."]
+script = ExtResource("8_motion")
+specimen_material = SubResource("Specimen")
+cable_material = SubResource("Cable")
+
+[node name="Glow" type="OmniLight3D" parent="Flask"]
+position = Vector3(-2.6, 1.748, 0.503)
+light_color = Color(0.88, 0.85, 1, 1)
+light_energy = 0.15
+light_specular = 0.25
+omni_range = 1.45
+
+[node name="Bubbles" type="GPUParticles3D" parent="Flask"]
+position = Vector3(-2.5, 0.802, 0.225)
+layers = 2
+amount = 22
+lifetime = 1.56
+preprocess = 2.0
+visibility_aabb = AABB(-0.44, -0.04, -0.44, 0.88, 1.25, 0.88)
+process_material = SubResource("ParticleProcessMaterial_jn0qy")
+draw_pass_1 = SubResource("Mesh_bubble")
+
+[node name="LeftStrip" type="OmniLight3D" parent="."]
+position = Vector3(-0.805, 1.85, 0.14)
+light_color = Color(1, 0.92, 0.83, 1)
+light_energy = 0.71
+light_specular = 0.07
+omni_range = 2.18
+
+[node name="RightStrip" type="OmniLight3D" parent="."]
+position = Vector3(0.805, 1.72, -0.43)
+light_color = Color(1, 0.92, 0.83, 1)
+light_energy = 0.62
+light_specular = 0.07
+omni_range = 2.18
+
+[connection signal="interacted" from="PrintSwitch" to="PrintCycle" method="start"]

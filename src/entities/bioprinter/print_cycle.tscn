@@ -1,0 +1,258 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/entities/bioprinter/print_cycle.gd" id="1"]
+[ext_resource type="PackedScene" path="res://src/entities/bioprinter/soldier_sample.tscn" id="2"]
+[ext_resource type="Shader" path="res://src/entities/bioprinter/gel.gdshader" id="3"]
+[ext_resource type="Shader" path="res://src/entities/bioprinter/feed_hose.gdshader" id="4"]
+[ext_resource type="Shader" path="res://src/entities/bioprinter/vapor.gdshader" id="5"]
+[ext_resource type="Texture2D" path="res://assets/props/interactive/SM_x16_bioprinter/textures/T_x16_ring_albedo.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/props/interactive/SM_x16_bioprinter/textures/T_x16_ring_orm.png" id="7"]
+
+[sub_resource type="ShaderMaterial" id="Hose"]
+shader = ExtResource("4")
+shader_parameter/albedo_map = ExtResource("6")
+shader_parameter/orm_map = ExtResource("7")
+
+[sub_resource type="ShaderMaterial" id="Gel"]
+shader = ExtResource("3")
+
+[sub_resource type="CylinderMesh" id="Thread"]
+material = SubResource("Gel")
+top_radius = 0.009
+bottom_radius = 0.009
+height = 1.0
+radial_segments = 12
+rings = 44
+
+[sub_resource type="Curve" id="Fade"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.13, 1), 0.0, 0.0, 0, 0, Vector2(0.56, 0.81), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 4
+
+[sub_resource type="CurveTexture" id="FadeTex"]
+curve = SubResource("Fade")
+
+[sub_resource type="ParticleProcessMaterial" id="Spatter"]
+gravity = Vector3(0, -6.8, 0)
+scale_min = 0.55
+scale_max = 1.45
+scale_curve = SubResource("FadeTex")
+
+[sub_resource type="StandardMaterial3D" id="Droplet"]
+albedo_color = Color(0.89, 0.32, 0.13, 1)
+roughness = 0.09
+emission_enabled = true
+emission = Color(1, 0.46, 0.21, 1)
+emission_energy_multiplier = 0.41
+
+[sub_resource type="SphereMesh" id="DropMesh"]
+material = SubResource("Droplet")
+radius = 0.005
+height = 0.01
+radial_segments = 10
+rings = 5
+
+[sub_resource type="FastNoiseLite" id="FogNoise"]
+frequency = 0.046
+fractal_octaves = 4
+
+[sub_resource type="NoiseTexture2D" id="FogMap"]
+noise = SubResource("FogNoise")
+seamless = true
+width = 128
+height = 128
+
+[sub_resource type="ShaderMaterial" id="Vapor"]
+shader = ExtResource("5")
+shader_parameter/wisps = SubResource("FogMap")
+
+[sub_resource type="QuadMesh" id="Cloud"]
+size = Vector2(0.62, 0.53)
+material = SubResource("Vapor")
+
+[sub_resource type="Gradient" id="MistFade"]
+offsets = PackedFloat32Array(0, 0.08, 0.38, 0.75, 1)
+colors = PackedColorArray(0, 0, 0, 0, 0.12, 0.16, 0.2, 0.8, 0.32, 0.38, 0.2, 0.52, 0.5, 0.62, 0.2, 0.18, 0.66, 0.75, 0.2, 0)
+
+[sub_resource type="GradientTexture1D" id="MistRamp"]
+gradient = SubResource("MistFade")
+
+[sub_resource type="Curve" id="MistExpansion"]
+_data = [Vector2(0, 0.21), 0.0, 1.8, 0, 0, Vector2(0.4, 0.72), 0.8, 0.8, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="MistScale"]
+curve = SubResource("MistExpansion")
+
+[sub_resource type="ParticleProcessMaterial" id="Steam"]
+emission_shape = 3
+emission_box_extents = Vector3(0.215, 0.092, 0.003)
+direction = Vector3(0, -0.5, 1)
+spread = 16.0
+initial_velocity_min = 0.72
+initial_velocity_max = 0.93
+gravity = Vector3(0, -0.61, -0.17)
+scale_min = 0.94
+scale_max = 1.48
+scale_curve = SubResource("MistScale")
+color_ramp = SubResource("MistRamp")
+
+[sub_resource type="Animation" id="Reset"]
+resource_name = "RESET"
+length = 0.001
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:door_angle")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:power")
+tracks/1/interp = 1
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0),
+"transitions": PackedFloat32Array(1),
+"update": 0,
+"values": [0.0]
+}
+
+[sub_resource type="Animation" id="Cycle"]
+resource_name = "cycle"
+length = 16.2
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:door_angle")
+tracks/0/interp = 1
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,13.55,13.88,14.48,15.19,15.6),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [0.000, 0.000, 3.000, 41.000, 87.000, 94.000]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:power")
+tracks/1/interp = 1
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.28,0.6,1.65,11.7,12.8,14.9,16.2),
+"transitions": PackedFloat32Array(1,1,1,1,1,1,1,1),
+"update": 0,
+"values": [0.000, 0.220, 1.380, 1.130, 1.130, 1.780, 1.430, 0.720]
+}
+
+[sub_resource type="AnimationLibrary" id="Library"]
+_data = {&"RESET": SubResource("Reset"), &"cycle": SubResource("Cycle")}
+
+[node name="PrintCycle" type="Node3D"]
+script = ExtResource("1")
+hose_material = SubResource("Hose")
+
+[node name="Drive" type="AnimationPlayer" parent="."]
+libraries/ = SubResource("Library")
+callback_mode_process = 2
+
+[node name="Sample" parent="." instance=ExtResource("2")]
+visible = false
+
+[node name="WorkLight" type="OmniLight3D" parent="."]
+position = Vector3(-0.27, 2.19, 0.81)
+light_color = Color(0.83, 0.94, 1, 1)
+light_energy = 0.0
+light_specular = 0.13
+omni_range = 2.86
+
+[node name="Front" type="OmniLight3D" parent="."]
+position = Vector3(0.085, 0.29, 0.44)
+light_color = Color(1, 0.42, 0.2, 1)
+light_energy = 0.0
+light_specular = 0.35
+omni_range = 0.86
+
+[node name="Mist" type="GPUParticles3D" parent="."]
+position = Vector3(0, 2.177, -0.87)
+emitting = false
+local_coords = true
+cast_shadow = 0
+amount = 116
+lifetime = 1.35
+fixed_fps = 60
+visibility_aabb = AABB(-1.3, -2.35, -0.7, 2.6, 3.15, 2.7)
+process_material = SubResource("Steam")
+draw_pass_1 = SubResource("Cloud")
+
+[node name="Spray" type="GPUParticles3D" parent="."]
+emitting = false
+local_coords = true
+cast_shadow = 0
+amount = 384
+lifetime = 0.24
+fixed_fps = 60
+visibility_aabb = AABB(-1, 0, -1, 2, 2.7, 2)
+process_material = SubResource("Spatter")
+draw_pass_1 = SubResource("DropMesh")
+
+[node name="Jets" type="Node3D" parent="."]
+
+[node name="Stream01" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream02" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream03" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream04" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream05" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream06" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream07" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream08" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream09" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream10" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream11" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")
+
+[node name="Stream12" type="MeshInstance3D" parent="Jets"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("Thread")

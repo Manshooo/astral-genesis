@@ -31,6 +31,7 @@ func process(entities: Array[Entity], _components: Array, _delta: float) -> void
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 0xFFFFFFFF, exclude))
 		view.aim_point = hit["position"] if not hit.is_empty() else to
 		if view.auto_side:
+			exclude.append_array(player.camera_rig.exceptions)
 			_pick_side(player, view, space, exclude)
 
 

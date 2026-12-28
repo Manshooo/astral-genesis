@@ -69,7 +69,7 @@ func enter_complex(run_seed: int = -1) -> void:
 ## Тот же вход, но граф строится в фоне под загрузочным экраном (main.gd), слой — порциями.
 ## layer_changed летит раньше complex_entered; душа спавнится после слоя (без пола упала бы).
 ## false — вход отменён (сцену сменили или начат новый); недособранный слой снесёт _begin_entry.
-func enter_complex_async(run_seed: int = -1) -> bool:
+func enter_complex_async(run_seed: int = -1, print_body: Callable = Callable()) -> bool:
 	run_seed = _begin_entry(run_seed)
 	var entry := _entry_serial
 	# Старый граф остался бы виден автосохранению и картам, пока строится новый.
@@ -87,9 +87,32 @@ func enter_complex_async(run_seed: int = -1) -> bool:
 		return false
 	if spawned:
 		_after_layer_spawned()
+	var printed := ""
+	if print_body.is_valid() and needs_body_print():
+		layer.reveal_around(start)
+		var hub := layer.room(start).entity
+		printed = await print_body.call(hub)
+		if not _entry_alive(entry):
+			return false
+		if printed.is_empty():
+			var menu := await SceneLoader.load_scene(get_tree(), MENU_SCENE)
+			if not _entry_alive(entry):
+				return false
+			leave_to_menu()
+			get_tree().change_scene_to_packed(menu)
+			return false
 	_spawn_player()
+	if not printed.is_empty():
+		_wear_body(_get_player(), printed)
 	_finish_entry(start)
+	if not printed.is_empty():
+		PlayerPlacement.in_printer(_player_node(), layer.room(start))
+		save_progress()
 	return true
+
+
+func needs_body_print() -> bool:
+	return WorldSave.save.death_count > 0 and not WorldSave.save.run_in_progress
 
 
 ## Жив ли ещё вход номер [param entry]: его не перебили новым, и мир, в который
@@ -194,7 +217,8 @@ func _restore_player_progress() -> void:
 	if player == null:
 		return
 
-	_restore_embodiment(player, saved)
+	if not saved.body_scene_path.is_empty():
+		_wear_body(player, saved.body_scene_path, saved)
 
 	var life := player.get_component(C_Lifespan) as C_Lifespan
 	if life and saved.lifespan_remaining >= 0.0:
@@ -212,22 +236,18 @@ func _restore_player_progress() -> void:
 		WorldSave.restore_abilities(loadout)
 
 
-## Возвращает душу в тело, в котором её сохранили. Облик и характеристики — из сцены тела
-## (E_Body), из сейва только состояние и потолки; прибавки скиллов пересобирает O_ApplySkillEffects.
-func _restore_embodiment(player: Entity, saved: RS_WorldSave) -> void:
-	if saved.body_scene_path.is_empty():
-		return  # сохранились призраком — восстанавливать нечего
-
+## Общая сборка при печати и загрузке. У свежей оболочки все запасы из сцены.
+func _wear_body(player: Entity, path: String, saved: RS_WorldSave = null) -> void:
 	var embodied := C_Embodied.new()
-	embodied.body_scene_path = saved.body_scene_path
+	embodied.body_scene_path = path
 	player.add_component(embodied)
 
 	# Характеристики — из СЦЕНЫ общим механизмом захвата: перечисление по именам завело бы вторую копию правила.
 	var look: C_Look = null
-	for worn in E_Body.traits_of_scene(saved.body_scene_path):
+	for worn in E_Body.traits_of_scene(path):
 		if worn is C_BodyTrait:
 			(worn as C_BodyTrait).on_worn(player)
-		if worn is C_Look:
+		if saved and worn is C_Look:
 			# Облик тела — разыгранный на его месте, а места после захвата уже нет: номера из сейва.
 			look = worn as C_Look
 			look.material_index = saved.body_look.x
@@ -236,23 +256,23 @@ func _restore_embodiment(player: Entity, saved: RS_WorldSave) -> void:
 
 	# HP — чистое состояние: числами из сейва, вместе с потолком.
 	var health := player.get_component(C_Health) as C_Health
-	if health:
+	if saved and health:
 		health.maximum = saved.body_health_max
 		health.current = saved.body_health
 
 	# Габарит и уровень глаз — из сцены, не из сейва.
-	var form := E_Body.form_of_scene(saved.body_scene_path)
+	var form := E_Body.form_of_scene(path)
 	if form:
 		player.add_component(form)
 
-	var visual := E_Body.visual_of_scene(saved.body_scene_path, look)
+	var visual := E_Body.visual_of_scene(path, look)
 	if visual:
 		player.add_component(visual)
 	else:
 		# Игрок выглядит призраком — обычно сцену тела переименовали или удалили.
 		push_warning(
 			"RunManager: не удалось прочитать облик тела из «%s» — БФЖ во плоти, но без вида"
-			% saved.body_scene_path
+			% path
 		)
 
 

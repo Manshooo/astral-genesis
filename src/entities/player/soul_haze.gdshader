@@ -121,7 +121,7 @@ void fragment() {
 	vec4 center_clip = PROJECTION_MATRIX * vec4(center_view, 1.0);
 	vec2 center_uv = center_clip.xy / max(center_clip.w, 0.0001) * 0.5 + 0.5;
 	vec2 screen_pixels = (SCREEN_UV - center_uv) * VIEWPORT_SIZE;
-	float projected_radius = ring_r * abs(projection.y) * VIEWPORT_SIZE.y;
+	float projected_radius = ring_r * transfer_size * abs(projection.y) * VIEWPORT_SIZE.y;
 	float grain_scale = clamp(projected_radius / 46.0, 0.8, 3.5);
 	vec2 p = screen_pixels / (7.0 * grain_scale);
 	vec2 screen_axis = normalize(projection);
@@ -146,7 +146,12 @@ void fragment() {
 	vec3 interior = (vec3(1.0, 0.92, 0.76) * (mist + chord * front * 1.25)
 			+ vec3(0.65, 0.73, 0.81) * chord * chord * back * 0.68) * interior_gain * weak;
 	ALBEDO = vec3(0.0);
-	EMISSION = (background + energy_color * (gain + interior))
-			* EXPOSURE;
-	ALPHA = 1.0 - smoothstep(0.74, 0.97, field_r);
+	// Копия экрана не содержит стекло. Подмешиваем только разницу от преломления
+	// и свечение, оставляя уже нарисованный оттенок стекла под линзой.
+	vec3 original = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
+	vec3 target = background + energy_color * (gain + interior);
+	vec3 darkening = (original - target) / max(original, vec3(0.0001));
+	float opacity = clamp(max(max(darkening.r, darkening.g), darkening.b), 0.125, 1.0);
+	EMISSION = max(target - original * (1.0 - opacity), vec3(0.0)) * EXPOSURE / opacity;
+	ALPHA = opacity * (1.0 - smoothstep(0.74, 0.97, field_r));
 }

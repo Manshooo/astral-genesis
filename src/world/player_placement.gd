@@ -1,5 +1,5 @@
-# Куда поставить игрока после перехода: к двери, ведущей обратно, на тайл коридора, в SpawnPoint. Чистая геометрия над заспавненным слоем — не в RunManager и не в LayerStreamer. Поворот игрока НЕ трогаем (кроме входа
-# через SpawnPoint): доворот при взаимодействии под углом дезориентирует; взгляд живёт в C_ThirdPersonCamera, при входе через SpawnPoint его ставит face_camera.
+# Положение игрока при входе, печати и переходах между комнатами. [[Цикл забега]]
+# Поворот задают только SpawnPoint и выход из принтера. Доворот у двери дезориентирует.
 # Каждая постановка — телепорт: сбрасываем интерполяцию физики, иначе риг и камера за ним проехали бы через комплекс за тик.
 class_name PlayerPlacement
 extends RefCounted
@@ -27,6 +27,15 @@ static func in_room(player: Node3D, room: LayerStreamer.SpawnedRoom, came_from: 
 		player.global_transform = spawn_point.global_transform
 	else:
 		player.global_transform = room_node.global_transform
+	player.global_position += lift(player)
+	player.reset_physics_interpolation()
+	face_camera(player)
+
+
+## У образца перед по +Z установки, у игрового рига по −Z.
+static func in_printer(player: Node3D, room: LayerStreamer.SpawnedRoom) -> void:
+	var origin := room.entity.get_node("Bioprinter/Model/printer_mount/PrintOrigin") as Node3D
+	player.global_transform = origin.global_transform.rotated_local(Vector3.UP, PI)
 	player.global_position += lift(player)
 	player.reset_physics_interpolation()
 	face_camera(player)

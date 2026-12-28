@@ -1,0 +1,94 @@
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://dvwwkd6m205te"
+path="res://.godot/imported/SM_x16_bioprinter.glb-680615a320d843ae86ae34457421567a.scn"
+
+[deps]
+
+source_file="res://assets/props/interactive/SM_x16_bioprinter/SM_x16_bioprinter.glb"
+dest_files=["res://.godot/imported/SM_x16_bioprinter.glb-680615a320d843ae86ae34457421567a.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+mesh_library/create_categories_from_hierarchy=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=false
+meshes/create_shadow_meshes=true
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=false
+skins/use_named_skins=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path="res://addons/godot_pipeline/collision_post_import.gd"
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={
+"materials": {
+"MAT_incubator_glow": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_flask_light.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_flask_light.tres"
+},
+"MAT_x16_access": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_access.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_access.tres"
+},
+"MAT_x16_bio_light": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_bio_light.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_bio_light.tres"
+},
+"MAT_x16_chamber": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_chamber.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_chamber.tres"
+},
+"MAT_x16_door_glass": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_door_glass.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_door_glass.tres"
+},
+"MAT_x16_neural": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_neural.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_neural.tres"
+},
+"MAT_x16_plant": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_plant.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_plant.tres"
+},
+"MAT_x16_ring": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_ring.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_ring.tres"
+},
+"MAT_x16_vessel_glass": {
+"use_external/enabled": true,
+"use_external/fallback_path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_vessel_glass.tres",
+"use_external/path": "res://assets/props/interactive/SM_x16_bioprinter/materials/MAT_x16_vessel_glass.tres"
+}
+}
+}
+gltf/naming_version=2
+gltf/embedded_image_handling=0
+gltf/texture_map_mode=0

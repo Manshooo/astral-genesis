@@ -129,6 +129,8 @@ func _screen_rect(entities: Array[Entity], camera: Camera3D) -> Rect2:
 
 	for entity in entities:
 		for geometry in RS_EntityVisuals.geometries(entity):
+			if (geometry.layers & O_OutlineVisual.OUTLINE_LAYER) == 0:
+				continue
 			var aabb: AABB = geometry.global_transform * geometry.get_aabb()
 			for i in 8:
 				var corner := aabb.get_endpoint(i)

@@ -1,6 +1,6 @@
 ## Наблюдатель: переводит меши выделенной сущности на слой обводки и снимает обратно; контур рисует S_OutlineMask
 ## постэффектом по маске слоя (толщина в пикселях экрана, составной объект целиком — в отличие от material_overlay).
-## Красим ВСЕ меши сущности; где их искать — RS_EntityVisuals.
+## Группа outline_target ограничивает обводку выбранными частями составного объекта.
 class_name O_OutlineVisual
 extends Observer
 
@@ -23,8 +23,15 @@ func each(event: Variant, entity: Entity, _payload: Variant = null) -> void:
 			)
 		return
 
-	# Бит выставляем и снимаем, не запоминая маску: слой зарезервирован за обводкой; остальные слои меша не трогаем.
 	var lit: bool = event == Observer.Event.ADDED
+	if lit:
+		var targets := geometries.filter(
+			func(mesh: GeometryInstance3D) -> bool: return mesh.is_in_group(&"outline_target")
+		)
+		if not targets.is_empty():
+			geometries = targets
+
+	# Снимаем зарезервированный бит со всего объекта, остальные слои не трогаем.
 	for geometry in geometries:
 		if lit:
 			geometry.layers |= OUTLINE_LAYER

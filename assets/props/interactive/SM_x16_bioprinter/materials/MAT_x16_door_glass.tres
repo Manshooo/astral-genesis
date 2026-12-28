@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/props/interactive/SM_x16_bioprinter/materials/bioprinter_door.gdshader" id="1_pane"]
+
+[sub_resource type="FastNoiseLite" id="Noise_film"]
+noise_type = 3
+frequency = 0.042
+fractal_octaves = 5
+
+[sub_resource type="NoiseTexture2D" id="Tex_film"]
+width = 256
+height = 256
+seamless = true
+noise = SubResource("Noise_film")
+
+[resource]
+resource_name = "MAT_x16_door_glass"
+render_priority = -2
+shader = ExtResource("1_pane")
+shader_parameter/tint = Color(0.52, 0.64, 0.68, 0.063)
+shader_parameter/edge_opacity = 0.51
+shader_parameter/film = 0.18
+shader_parameter/residue = SubResource("Tex_film")
+shader_parameter/half_size = Vector2(0.947, 1.397)

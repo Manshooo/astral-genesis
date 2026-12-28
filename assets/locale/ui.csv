@@ -1,4 +1,16 @@
 keys,ru,en
+PRINT_CONFIRM,ПЕЧАТЬ,PRINT
+CONFIRM_QUESTION,Вы уверены?,Are you sure?
+CONFIRM_CANCEL,Отмена,Cancel
+CONFIRM_CONTINUE,Продолжить,Continue
+PRINT_TEMPLATES,Образцы,Samples
+PRINT_STATS,БАЗОВЫЕ ХАРАКТЕРИСТИКИ,BASE STATS
+PRINT_LIFETIME,Запас тела,Body lifespan
+PRINT_SECONDS,%d с,%d s
+PRINT_SPEED,Скорость,Speed
+PRINT_MPS,%.1f м/с,%.1f m/s
+PRINT_DAMAGE,Урон,Damage
+PRINT_LOCKED,Образец недоступен,Sample unavailable
 RUN_SUMMARY_TITLE_DEATH,СОЗНАНИЕ УГАСЛО,CONSCIOUSNESS FADED
 RUN_SUMMARY_SUBTITLE_DEATH,"Душа потеряла стабильность, не найдя нового тела.","The soul lost its stability, finding no new body."
 RUN_SUMMARY_HEADING,ИТОГИ ЗАБЕГА,RUN SUMMARY
@@ -95,6 +107,7 @@ MAP_TYPE_CREATURE_CONTAINMENT,Содержание существ,Creature conta
 MAP_TYPE_ARTIFACT_CONTAINMENT,Содержание артефактов,Artifact containment
 MAP_TYPE_RECREATION,Отдых и досуг,Recreation
 HUD_PROMPT_SKILL_TREE,Древо навыков,Skill tree
+HUD_PROMPT_PRINT_SAMPLE,Печать образца X-16,Print X-16 specimen
 HUD_PROMPT_NEEDS_BODY,Нужно тело: %s,Needs a body: %s
 HUD_PROMPT_NEEDS_BODY_BARE,Нужно тело,Needs a body
 HUD_MSG_LOCKED_NEEDS,Заперто. Нужен %s,Locked. Requires %s

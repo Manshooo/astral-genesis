@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "MAT_x16_bio_light"
+albedo_color = Color(1, 0.898, 0.741, 1)
+emission_enabled = true
+emission = Color(1, 0.898, 0.741, 1)
+emission_energy_multiplier = 1.8

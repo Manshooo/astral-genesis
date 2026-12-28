@@ -1,10 +1,13 @@
 extends "res://dev/check_harness.gd"
-## Стороны шлюза, адреса веток и смена печати хаба на собранном слое. [[Цикл забега]]
+## Масштаб рамы, обводка створок, адреса веток и смена печати хаба. [[Цикл забега]] [[Взаимодействие]]
 
 
 func _ready() -> void:
 	var world := _new_world()
 	_add_systems(world, "physics", [S_DoorMotion.new()])
+	world.add_observer(O_OutlineVisual.new())
+	for scene in ["complex_door", "double_door", "exit_door"]:
+		await _check_outline(world, scene)
 	var config := GameConfig.config
 	var graph := RS_LevelGraph.new().generate_run(2026, config.room_preset_library, config.world_gen)
 	RunManager.current_graph = graph
@@ -18,6 +21,35 @@ func _ready() -> void:
 	await _check_motion(door)
 	RunManager._end_run()
 	_finish()
+
+
+func _check_outline(world: World, scene: String) -> void:
+	var door := (load("res://src/entities/door/%s.tscn" % scene) as PackedScene).instantiate() as Entity
+	world.add_entity(door)
+	await get_tree().process_frame
+	var frame := door.get_node(^"Visual/door_frame_A") as MeshInstance3D
+	_check("%s сохраняет масштаб рамы" % scene, frame.scale.is_equal_approx(Vector3.ONE))
+	var leaves := [
+		door.get_node(^"Visual/door_leaf_L/door_leaf_L_mesh"),
+		door.get_node(^"Visual/door_leaf_R/door_leaf_R_mesh"),
+	]
+	var meshes := RS_EntityVisuals.geometries(door)
+	var layers := func(mesh: GeometryInstance3D) -> int: return mesh.layers
+	var original := meshes.map(layers)
+	door.add_component(C_Highlighted.new())
+	await _physics(1)
+	var lit := meshes.filter(
+		func(mesh: GeometryInstance3D) -> bool: return (mesh.layers & O_OutlineVisual.OUTLINE_LAYER) != 0
+	)
+	_check(
+		"%s обводит только обе створки" % scene,
+		lit.size() == 2 and leaves[0] in lit and leaves[1] in lit,
+		str(lit)
+	)
+	door.remove_component(C_Highlighted)
+	await _physics(1)
+	_check("%s восстанавливает слои" % scene, original == meshes.map(layers))
+	world.remove_entity(door)
 
 
 func _check_addresses(layer: LayerStreamer) -> void:
