@@ -44,6 +44,7 @@ uniform float decay_fade : hint_range(0.0, 1.0, 0.01) = 0.45;
 
 group_uniforms;
 instance uniform float decay = 0.0;
+instance uniform float visual_scale = 1.0;
 
 varying float v_along;
 varying float v_id;
@@ -82,6 +83,8 @@ vec3 thread_point(float id, float s, float t, vec4 pull, float presence) {
 				sin(latitude), sin(longitude) * cos(latitude));
 		q = mix(anchor, q, smoothstep(0.0, 0.48, s));
 	}
+	// След и цели заданы в мировых метрах. Масштабируем только сами витки.
+	q *= visual_scale;
 	vec3 drift = path_at(s * s * drag * (0.6 + 0.4 * h)) + q;
 	vec3 toward = pull.xyz * s + q * sin(s * PI) * 0.58;
 	return mix(drift, toward, pull.w * smoothstep(0.10, 0.90, s));
@@ -103,7 +106,7 @@ void vertex() {
 	// Лента лицом к камере: поперёк и касательной, и взгляда. Добавка — на случай,
 	// когда волокно смотрит точно в объектив и произведение обнуляется.
 	vec3 side = normalize(cross(tangent, to_camera) + vec3(0.0, 1e-6, 0.0));
-	float w = width * mix(1.0, 0.25, s);
+	float w = width * visual_scale * mix(1.0, 0.25, s);
 	// abs: под Vulkan ось Y проекции перевёрнута, и размер пикселя вышел бы отрицательным.
 	float pixel = 2.0 * distance_to_camera / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float w_min = min_pixels * pixel;

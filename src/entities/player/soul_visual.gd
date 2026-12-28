@@ -6,6 +6,7 @@ const THREAD_COUNT := 12
 const ATTRACTION_RADIUS := 1.9
 const TransferFx := preload("res://src/entities/player/soul_transfer_fx.gd")
 
+@export_range(0.5, 1.5, 0.01) var visual_scale := 0.75
 @export_range(0.1, 2.0, 0.01) var trail_seconds := 1.1
 @export_range(0.1, 5.0, 0.1) var full_flow_speed := 1.2
 
@@ -35,6 +36,8 @@ func _ready() -> void:
 	_target_ids.resize(THREAD_COUNT)
 	_target_positions.resize(THREAD_COUNT)
 	_attraction.resize(THREAD_COUNT)
+	threads.set_instance_shader_parameter(&"visual_scale", visual_scale)
+	_apply_shape(false)
 	reset_at(global_position)
 
 
@@ -127,10 +130,14 @@ func set_transfer_shape(active: bool) -> void:
 	if not active and not _transfer_shape_active:
 		return
 	_transfer_shape_active = active
+	_apply_shape(active)
+
+
+func _apply_shape(active: bool) -> void:
 	var size_factor := transfer.core_size if active else 1.0
 	threads.visible = not active
 	haze.visible = size_factor > 0.03
-	var size := maxf(size_factor, 0.04)
+	var size := maxf(size_factor, 0.04) * visual_scale
 	var stretch := transfer.core_stretch if active else 0.0
 	var axis := transfer.core_axis if active and not transfer.core_axis.is_zero_approx() else Vector3.FORWARD
 	haze.basis = Basis(Quaternion(Vector3.FORWARD, axis)) * Basis.from_scale(Vector3(size, size, size * (1.0 + stretch)))
