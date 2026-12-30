@@ -61,8 +61,13 @@ static func dress(appearance: Node, look: C_Look) -> void:
 		var geometry := appearance.find_children("*", "GeometryInstance3D", true, false)
 		if appearance is GeometryInstance3D:
 			geometry.append(appearance)
-		for geo in geometry:
-			(geo as GeometryInstance3D).material_override = material
+		for geo: GeometryInstance3D in geometry:
+			# Копии от fade_actor под общим материалом остаются невидимыми.
+			# При удалении меша рендерер обращается к ним после освобождения (godotengine/godot#85817).
+			if material != null and geo is MeshInstance3D:
+				for surface in geo.get_surface_override_material_count():
+					geo.set_surface_override_material(surface, null)
+			geo.material_override = material
 	if look.alternative_index >= 0 and look.alternative_index < look.alternatives.size():
 		for i in look.alternatives.size():
 			var variant := appearance.find_child(look.alternatives[i], true, false) as Node3D
@@ -102,7 +107,15 @@ static func fade_near_camera(appearance: Node, mode: BaseMaterial3D.DistanceFade
 		if mesh.material_override != null:
 			mesh.material_override = _faded(mesh.material_override, mode, near, far)
 			continue
-		for i in mesh.get_surface_override_material_count():
+		var surfaces := mesh.get_surface_override_material_count()
+		# Для единственной поверхности достаточно материала экземпляра. Копия в слоте
+		# поверхности может освободиться раньше рендера даже без смены облика (#85817).
+		if surfaces == 1 and mesh.get_surface_override_material(0) == null:
+			var base := mesh.get_active_material(0) as BaseMaterial3D
+			if base != null:
+				mesh.material_override = _faded(base, mode, near, far)
+			continue
+		for i in surfaces:
 			var active := mesh.get_active_material(i)
 			if active != null:
 				mesh.set_surface_override_material(i, _faded(active, mode, near, far))

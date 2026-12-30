@@ -230,6 +230,27 @@ func _flat(v: Vector3) -> float:
 	return Vector2(v.x, v.z).length()
 
 
+func _check_look_materials() -> void:
+	var checked := 0
+	var conflicts: Array[String] = []
+	for room: LayerStreamer.SpawnedRoom in RunManager.layer.rooms.values():
+		for actor in room.children:
+			var look := actor.get_component(C_Look) as C_Look
+			if look == null or look.material_index < 0:
+				continue
+			var visual := actor.get_node(E_Body.VISUAL_NODE)
+			for mesh: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+				var material := mesh.material_override as BaseMaterial3D
+				if material == null or material.distance_fade_mode != BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER:
+					conflicts.append("%s без растворения" % mesh.name)
+				for surface in mesh.get_surface_override_material_count():
+					checked += 1
+					if mesh.get_surface_override_material(surface) != null:
+						conflicts.append("%s[%d]" % [mesh.name, surface])
+	_check("материал облика гаснет у камеры и не перекрывает подмены поверхностей",
+		checked > 0 and conflicts.is_empty(), "поверхностей %d, ошибки %s" % [checked, conflicts.slice(0, 3)])
+
+
 func _check_layers() -> void:
 	var total := 0
 	var wrong_depth: Array[String] = []
@@ -245,6 +266,8 @@ func _check_layers() -> void:
 	var restyled: Array[String] = []
 	for depth: int in RS_LevelGraph.DEPTHS:
 		await _reload_layer(depth)
+		if depth == 1:
+			_check_look_materials()
 		var patrol_map := RID()
 		if depth >= 2 and depth <= 4:
 			var navigation := RunManager.layer.navigation
