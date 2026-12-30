@@ -8,6 +8,7 @@
 [ext_resource type="Texture2D" uid="uid://b8rgx7qbl0bih" path="res://addons/kenney_textures/PNG/Light/texture_07.png" id="6_wall"]
 [ext_resource type="PackedScene" uid="uid://b74ckb4o73v65" path="res://dev/polygon/stations/camera/camera_station.tscn" id="7_camera"]
 [ext_resource type="PackedScene" path="res://dev/polygon/stations/soul_transfer/soul_transfer_station.tscn" id="8_transfer"]
+[ext_resource type="PackedScene" path="res://dev/polygon/stations/complex/complex_station.tscn" id="9_complex"]
 
 [sub_resource type="StandardMaterial3D" id="Material_floor"]
 albedo_texture = ExtResource("5_grid")
@@ -36,6 +37,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0, -16)
 
 [node name="SoulTransfer" parent="World/Entities/Stations" index="2" unique_id=1527215847 instance=ExtResource("8_transfer")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -14)
+
+[node name="Complex" parent="World/Entities/Stations" index="3" instance=ExtResource("9_complex")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 96, 0, 0)
 
 [node name="WorldEnvironment" parent="." index="1" unique_id=360419260]
 environment = ExtResource("4_env")
