@@ -5,7 +5,6 @@
 [ext_resource type="Script" path="res://src/components/level/c_room_shell.gd" id="3_2oaqr"]
 [ext_resource type="Resource" path="res://data/room_walls_p.tres" id="4_ua5we"]
 [ext_resource type="PackedScene" path="res://assets/levels/SM_room_P_shell_2x2x1/SM_room_P_shell_2x2x1.glb" id="5_8ut7d"]
-[ext_resource type="PackedScene" path="res://src/entities/body/e_body_walker.tscn" id="90_body"]
 [ext_resource type="PackedScene" path="res://src/levels/lamp.tscn" id="lamp"]
 [ext_resource type="Material" path="res://assets/materials/MAT_concrete_cast_floor.tres" id="fin_concrete_cast_floor"]
 [ext_resource type="Material" path="res://assets/materials/MAT_concrete_cast_wall.tres" id="fin_concrete_cast_wall"]
@@ -34,9 +33,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 0, 5.5)
 
 [node name="EssenceSpot2" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0, 5.5)
-
-[node name="BodyWalker"parent="." unique_id=710000001 instance=ExtResource("90_body")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.7881393e-06, 0)
 
 [node name="Light" parent="." unique_id=1153442372 instance=ExtResource("lamp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.5, 0)

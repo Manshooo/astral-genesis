@@ -661,7 +661,7 @@ blender --background monsters.blend --python-expr "import godot_pipeline, sys; s
 Только проверка, без записи:
 
 ```bash
-blender --background buildings.blend --python-expr "import godot_pipeline, sys; sys.exit(godot_pipeline.validate_headless())"
+blender --background props.blend --python-expr "import godot_pipeline, sys; sys.exit(godot_pipeline.validate_headless())"
 ```
 
 Обе функции возвращают количество ошибок — годится как код возврата шага CI.
