@@ -1,7 +1,8 @@
 extends "res://dev/check_harness.gd"
-## Воспроизводимость обстановки столовой и совместимость предметов на подносе. [[Цикл забега]]
+## Сервировка столовой и проходимость обстановки в комнатах. [[Цикл забега]]
 
 const ROOM := "res://src/levels/procedural/rooms/canteen/canteen_room.tscn"
+const VIVARIUM := preload("res://src/levels/procedural/rooms/lab/vivarium_room.tscn")
 const SETTING := "res://src/levels/procedural/rooms/canteen/place_setting.tscn"
 const SEEDS := 200
 const DEPTH := 1
@@ -11,6 +12,8 @@ const TABLE_EDGE := 0.96
 var _cup_path := ""
 var _dish_path := ""
 var _table_data: RS_PlaceSetting
+var _canteen: Node3D
+var _vivarium: Node3D
 
 
 func _ready() -> void:
@@ -22,6 +25,17 @@ func _ready() -> void:
 
 	_check_determinism()
 	_check_rules()
+	_canteen = _dressed(7)
+	_vivarium = VIVARIUM.instantiate() as Node3D
+	# Тело внутри большой клетки перехватывает луч к крышке костями рэгдолла.
+	for body in _vivarium.find_children("*", "E_Body", false, false):
+		body.free()
+	_vivarium.position.x = 24.0
+	add_child(_vivarium)
+	await get_tree().physics_frame
+	await _physics(1)
+	_vivarium.free()
+	_canteen.free()
 	_finish()
 
 
@@ -150,3 +164,36 @@ func _dressed(run_seed: int, node_id := &"room") -> Node3D:
 	add_child(room)
 	RoomDressing.dress_room(room, node_id, DEPTH, run_seed)
 	return room
+
+
+func _on_physics_tick(_delta: float) -> void:
+	for path in [^"Counter/Desk1", ^"Counter/Desk2", ^"ShelfWest"]:
+		var prop := _canteen.get_node(path) as Node3D
+		var bounds := _local_aabb(prop, prop)
+		var top := bounds.get_center() + Vector3.UP * bounds.size.y * 0.5
+		_check("есть опора на %s" % prop.name, _hit(prop, top + Vector3.UP * 0.2, top - Vector3.UP * 0.1, 1))
+
+	# Западный стеллаж имел вторую форму в проходе, хотя верх первой совпадал с полкой.
+	var shelf := _canteen.get_node("ShelfWest") as Node3D
+	var aisle := Vector3(_local_aabb(shelf, shelf).end.x + 0.25, 0.5, 0)
+	_check("проход вдоль стеллажа свободен", not _hit(shelf, aisle + Vector3.BACK, aisle + Vector3.FORWARD * 2.0, 1))
+
+	var cages := _vivarium.find_children("SM_animal_cage_*", "Node3D", false, false)
+	_check("в виварии есть клетки", not cages.is_empty())
+	for cage: Node3D in cages:
+		var bounds := _local_aabb(cage, cage)
+		var center := bounds.get_center()
+		for normal in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+			var end: Vector3 = center + normal * bounds.size * 0.5
+			var bars := _hit(cage, center, end, C_Phasing.PERMEABLE_BIT)
+			var solid := _hit(cage, center, end, 1)
+			_check("%s: решётка пропускает только душу" % cage.name, bars and not solid, str(normal))
+		for normal in [Vector3.UP, Vector3.DOWN]:
+			var end: Vector3 = center + normal * bounds.size * 0.5
+			_check("%s: верх и дно сплошные" % cage.name, _hit(cage, center, end, 1), str(normal))
+
+
+func _hit(prop: Node3D, start: Vector3, end: Vector3, mask: int) -> bool:
+	var ray := PhysicsRayQueryParameters3D.create(prop.to_global(start), prop.to_global(end), mask)
+	var hit := prop.get_world_3d().direct_space_state.intersect_ray(ray)
+	return not hit.is_empty() and prop.is_ancestor_of(hit.collider)
