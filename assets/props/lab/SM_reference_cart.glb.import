@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dr626jptftx1r"
-path="res://.godot/imported/SM_trim_end.glb-97b7f282e163e752c042ccdc45e5375f.scn"
+uid="uid://c6oflbsdjjk20"
+path="res://.godot/imported/SM_reference_cart.glb-44fe879ba4328e5da0e02e81e65ff7c6.scn"
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/models/SM_trim_end.glb"
-dest_files=["res://.godot/imported/SM_trim_end.glb-97b7f282e163e752c042ccdc45e5375f.scn"]
+source_file="res://assets/props/lab/SM_reference_cart.glb"
+dest_files=["res://.godot/imported/SM_reference_cart.glb-44fe879ba4328e5da0e02e81e65ff7c6.scn"]
 
 [params]
 
@@ -36,7 +36,7 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path=""
+import_script/path="res://addons/godot_pipeline/collision_post_import.gd"
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""

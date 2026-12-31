@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c3bh7jptx6ofd"
-path="res://.godot/imported/leak.png-c6a204772baa71cb6fa81798a94a9685.ctex"
+uid="uid://b8sosc5ns3rll"
+path="res://.godot/imported/scuff.png-d81aaebb1acbba95b447654e8b521c99.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/marks/leak.png"
-dest_files=["res://.godot/imported/leak.png-c6a204772baa71cb6fa81798a94a9685.ctex"]
+source_file="res://assets/textures/wear/scuff.png"
+dest_files=["res://.godot/imported/scuff.png-d81aaebb1acbba95b447654e8b521c99.ctex"]
 
 [params]
 

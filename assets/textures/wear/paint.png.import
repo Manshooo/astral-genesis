@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b8sosc5ns3rll"
-path="res://.godot/imported/scuff.png-8050b57ddd9c4b94fac07ec4b032ad93.ctex"
+uid="uid://5l5t0x7ctuuh"
+path="res://.godot/imported/paint.png-50fba20f050d32cf4e380b3be944bc75.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/marks/scuff.png"
-dest_files=["res://.godot/imported/scuff.png-8050b57ddd9c4b94fac07ec4b032ad93.ctex"]
+source_file="res://assets/textures/wear/paint.png"
+dest_files=["res://.godot/imported/paint.png-50fba20f050d32cf4e380b3be944bc75.ctex"]
 
 [params]
 

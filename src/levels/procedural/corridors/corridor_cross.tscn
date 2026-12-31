@@ -1,7 +1,8 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/levels/SM_corridor_P_cross/SM_corridor_P_cross.glb" id="1_mesh"]
 [ext_resource type="PackedScene" path="res://src/levels/lamp_corridor.tscn" id="lamp"]
+[ext_resource type="PackedScene" path="res://assets/levels/corridor_trim/SM_trim_cross.glb" id="trim"]
 
 [node name="CorridorCross" type="Node3D"]
 
@@ -9,3 +10,5 @@
 
 [node name="Light" parent="." instance=ExtResource("lamp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+
+[node name="Trim" parent="." instance=ExtResource("trim")]

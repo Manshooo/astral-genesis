@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5l5t0x7ctuuh"
-path="res://.godot/imported/paint.png-bf81d8d981316f0f9dc2315047a4ca4f.ctex"
+uid="uid://d1r6s47umod0j"
+path="res://.godot/imported/tracks.png-e51fd466be1ca4502f94a4aa77be3965.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/marks/paint.png"
-dest_files=["res://.godot/imported/paint.png-bf81d8d981316f0f9dc2315047a4ca4f.ctex"]
+source_file="res://assets/textures/wear/tracks.png"
+dest_files=["res://.godot/imported/tracks.png-e51fd466be1ca4502f94a4aa77be3965.ctex"]
 
 [params]
 

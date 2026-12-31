@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dikv2cnx7jfx1"
-path="res://.godot/imported/SM_reference_bench.glb-d5bea1da8d671ff57faab164e693f465.scn"
+uid="uid://dxvumxos78jtr"
+path="res://.godot/imported/SM_vivarium_drain.glb-5c211c1c59b0bd585964fdb16accd320.scn"
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/models/SM_reference_bench.glb"
-dest_files=["res://.godot/imported/SM_reference_bench.glb-d5bea1da8d671ff57faab164e693f465.scn"]
+source_file="res://assets/props/lab/SM_vivarium_drain.glb"
+dest_files=["res://.godot/imported/SM_vivarium_drain.glb-5c211c1c59b0bd585964fdb16accd320.scn"]
 
 [params]
 
@@ -36,7 +36,7 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path="res://addons/godot_pipeline/collision_post_import.gd"
+import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""

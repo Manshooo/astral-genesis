@@ -1,0 +1,55 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/levels/SM_corridor_P_door_end/SM_corridor_P_door_end.glb" id="mesh"]
+[ext_resource type="PackedScene" path="res://assets/levels/corridor_trim/SM_trim_airlock.glb" id="trim"]
+[ext_resource type="Texture2D" path="res://assets/textures/wear/paint.png" id="paint"]
+[ext_resource type="Texture2D" path="res://assets/textures/wear/scuff.png" id="scuff"]
+[ext_resource type="Texture2D" path="res://assets/textures/wear/leak.png" id="leak"]
+
+[node name="DoorEnd" type="Node3D"]
+
+[node name="Visual" parent="." instance=ExtResource("mesh")]
+
+[node name="Trim" parent="." instance=ExtResource("trim")]
+
+[node name="Threshold" type="Decal" parent="Trim"]
+position = Vector3(0, 0.009, -3.19)
+size = Vector3(3.86, 0.059, 0.383)
+texture_albedo = ExtResource("paint")
+normal_fade = 0.75
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_length = 6.0
+cull_mask = 1
+
+[node name="Footprints" type="Decal" parent="Trim"]
+position = Vector3(0, 0.008, -3.79)
+size = Vector3(2.94, 0.052, 1.86)
+texture_albedo = ExtResource("scuff")
+normal_fade = 0.75
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_length = 6.0
+cull_mask = 1
+
+[node name="DoorStripe" type="Decal" parent="Trim"]
+position = Vector3(2.388, 1.32, -3.76)
+rotation = Vector3(1.5707963, 0, 0)
+size = Vector3(1.13, 0.08, 0.48)
+texture_albedo = ExtResource("paint")
+normal_fade = 0.75
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_length = 6.0
+cull_mask = 1
+
+[node name="Leak" type="Decal" parent="Trim"]
+position = Vector3(2.38, 0.688, -3.76)
+rotation = Vector3(1.5707963, 0, 0)
+size = Vector3(0.74, 0.07, 1.31)
+texture_albedo = ExtResource("leak")
+normal_fade = 0.75
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_length = 6.0
+cull_mask = 1
