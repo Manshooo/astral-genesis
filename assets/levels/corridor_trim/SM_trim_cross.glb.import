@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://86ngrgv6dltc"
-path="res://.godot/imported/SM_trim_cross.glb-a135397851549bb4e1ea9ba60d48e34c.scn"
+path="res://.godot/imported/SM_trim_cross.glb-67fee640a5d6498315c42e41e93ce26e.scn"
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/models/SM_trim_cross.glb"
-dest_files=["res://.godot/imported/SM_trim_cross.glb-a135397851549bb4e1ea9ba60d48e34c.scn"]
+source_file="res://assets/levels/corridor_trim/SM_trim_cross.glb"
+dest_files=["res://.godot/imported/SM_trim_cross.glb-67fee640a5d6498315c42e41e93ce26e.scn"]
 
 [params]
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bu58nroaj158s"
-path="res://.godot/imported/SM_vivarium_1.glb-7adcaa401d24cf4b63db81ec56139ec5.scn"
+uid="uid://6sl1fy5yrrpb"
+path="res://.godot/imported/SM_trim_tee.glb-277a4857c5cd190d18d1f1a238842582.scn"
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/models/SM_vivarium_1.glb"
-dest_files=["res://.godot/imported/SM_vivarium_1.glb-7adcaa401d24cf4b63db81ec56139ec5.scn"]
+source_file="res://assets/levels/corridor_trim/SM_trim_tee.glb"
+dest_files=["res://.godot/imported/SM_trim_tee.glb-277a4857c5cd190d18d1f1a238842582.scn"]
 
 [params]
 
@@ -36,11 +36,11 @@ animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
 animation/import_rest_as_RESET=false
-import_script/path="res://addons/godot_pipeline/collision_post_import.gd"
+import_script/path=""
 materials/extract=0
 materials/extract_format=0
 materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
-gltf/texture_map_mode=0
+gltf/texture_map_mode=1

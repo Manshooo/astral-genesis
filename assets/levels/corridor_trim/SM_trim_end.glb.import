@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dds0wru14ss5v"
-path="res://.godot/imported/SM_trim_corner.glb-c35c5ed486c3a4a3fbf7fe5af2416699.scn"
+uid="uid://dr626jptftx1r"
+path="res://.godot/imported/SM_trim_end.glb-f451d9a417299bc175c4f58b083c7e34.scn"
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/models/SM_trim_corner.glb"
-dest_files=["res://.godot/imported/SM_trim_corner.glb-c35c5ed486c3a4a3fbf7fe5af2416699.scn"]
+source_file="res://assets/levels/corridor_trim/SM_trim_end.glb"
+dest_files=["res://.godot/imported/SM_trim_end.glb-f451d9a417299bc175c4f58b083c7e34.scn"]
 
 [params]
 

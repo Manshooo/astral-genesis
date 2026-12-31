@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://c6oflbsdjjk20"
-path="res://.godot/imported/SM_reference_cart.glb-3787639795ff4868e6e1ff375dd61bce.scn"
+uid="uid://bu58nroaj158s"
+path="res://.godot/imported/SM_vivarium_1.glb-ec5829553ca32ede0feb737ab7c0642c.scn"
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/models/SM_reference_cart.glb"
-dest_files=["res://.godot/imported/SM_reference_cart.glb-3787639795ff4868e6e1ff375dd61bce.scn"]
+source_file="res://assets/props/lab/SM_vivarium_1.glb"
+dest_files=["res://.godot/imported/SM_vivarium_1.glb-ec5829553ca32ede0feb737ab7c0642c.scn"]
 
 [params]
 
@@ -43,4 +43,4 @@ materials/extract_path=""
 _subresources={}
 gltf/naming_version=2
 gltf/embedded_image_handling=1
-gltf/texture_map_mode=1
+gltf/texture_map_mode=0

@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://cpayjxbh56s0d"
-path="res://.godot/imported/SM_trim_airlock.glb-d26a679b242865db9d271fb2ab45e029.scn"
+path="res://.godot/imported/SM_trim_airlock.glb-550698566392874619badcc154bcd862.scn"
 
 [deps]
 
-source_file="res://dev/polygon/stations/complex/models/SM_trim_airlock.glb"
-dest_files=["res://.godot/imported/SM_trim_airlock.glb-d26a679b242865db9d271fb2ab45e029.scn"]
+source_file="res://assets/levels/corridor_trim/SM_trim_airlock.glb"
+dest_files=["res://.godot/imported/SM_trim_airlock.glb-550698566392874619badcc154bcd862.scn"]
 
 [params]
 

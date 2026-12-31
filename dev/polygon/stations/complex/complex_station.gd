@@ -17,7 +17,6 @@ const TILES := {
 
 @export var title := "Эталон комплекса"
 @export var dummy_scene: PackedScene
-@export var trim: RS_CorridorKit
 
 var _polygon: Node
 var _arena_environment: Environment
@@ -27,6 +26,7 @@ var _doors: Array[Entity] = []
 
 func setup(polygon: Node) -> void:
 	_polygon = polygon
+	_set_group_visible($OriginalCages, false)
 	set_physics_process(false)
 
 
@@ -115,9 +115,8 @@ func _build_route() -> void:
 		var tile := kit.instantiate(TILES[cell], end)
 		tile.position = plan.embedding.cell_origin(cell)
 		add_child(tile)
-		var cladding := trim.instantiate(TILES[cell], end)
-		cladding.position = tile.position
-		$Details.add_child(cladding)
+		for trim: Node3D in tile.find_children("Trim", "Node3D", true, false):
+			trim.reparent($Details)
 	_room(plan, LAB, &"lab", Vector3i(1, 0, -3), Vector4i(2, 0, -2, 2))
 	_room(plan, VIVARIUM, &"creature_containment", Vector3i(4, 0, 0), Vector4i(4, 0, 0, 3))
 	for light: LevelLight in find_children("*", "LevelLight", true, false):
@@ -139,10 +138,10 @@ func _room(plan: RS_LayerPlan, scene: PackedScene, kind: StringName, cell: Vecto
 	var doors := shell.walls.assemble(room, kind, plan)
 	RoomDressing.dress_room(room, kind, DEPTH, SEED)
 	add_child(room)
+	room.get_node("Equipment").reparent($Details)
 	if scene == VIVARIUM:
 		# Старые клетки нужны для сравнения. Скрытие меша не отключает решётку.
-		for original: Node3D in room.find_children("SM_animal_cage_*", "Node3D", false, false):
-			original.reparent($OriginalCages)
+		$OriginalCages.transform = room.transform
 		_set_group_visible($OriginalCages, not $Details.visible)
 	ECS.world.add_entity(room as Node as Entity)
 	for child: Entity in room.find_children("*", "Entity", true, false):

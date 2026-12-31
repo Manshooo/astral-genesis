@@ -3,6 +3,7 @@ extends "res://dev/check_harness.gd"
 
 const ROOM := "res://src/levels/procedural/rooms/canteen/canteen_room.tscn"
 const VIVARIUM := preload("res://src/levels/procedural/rooms/lab/vivarium_room.tscn")
+const LAB := preload("res://src/levels/procedural/rooms/lab/lab_room.tscn")
 const SETTING := "res://src/levels/procedural/rooms/canteen/place_setting.tscn"
 const SEEDS := 200
 const DEPTH := 1
@@ -14,6 +15,7 @@ var _dish_path := ""
 var _table_data: RS_PlaceSetting
 var _canteen: Node3D
 var _vivarium: Node3D
+var _lab: Node3D
 
 
 func _ready() -> void:
@@ -25,6 +27,15 @@ func _ready() -> void:
 
 	_check_determinism()
 	_check_rules()
+	_check_corridors()
+	_lab = LAB.instantiate() as Node3D
+	_lab.position.x = -24.0
+	add_child(_lab)
+	var sockets := RS_RoomLayout.sockets_of_shell(RS_RoomLayout.shell_of(_lab))
+	_check("за рабочим постом нет двери", not sockets.is_empty() and sockets.all(
+		func(face: Vector4i) -> bool: return face.w != SquareGridTopology.Side.NORTH
+	))
+	_check("в лаборатории нет постоянного тела", _lab.find_children("*", "E_Body", true, false).is_empty())
 	_canteen = _dressed(7)
 	_vivarium = VIVARIUM.instantiate() as Node3D
 	# Тело внутри большой клетки перехватывает луч к крышке костями рэгдолла.
@@ -35,8 +46,33 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await _physics(1)
 	_vivarium.free()
+	_lab.free()
 	_canteen.free()
 	_finish()
+
+
+func _check_corridors() -> void:
+	var kit := GameConfig.config.corridor_kit
+	for mask in range(1, 16):
+		for doors in range(16):
+			if doors & ~mask:
+				continue
+			var tile := kit.instantiate(mask, doors)
+			var remaining := doors
+			for cap: Node3D in tile.get_children():
+				var trim := cap.get_node_or_null(^"Trim") as Node3D
+				if trim == null:
+					continue
+				# Торец нарисован на северной грани. Его поворот задан относительно тайла.
+				var normal := tile.basis * cap.basis * trim.basis * Vector3.FORWARD
+				var side := SquareGridTopology.OFFSETS.find(Vector3i(normal.round()))
+				if side < 0 or not (remaining & (1 << side)):
+					remaining = -1
+					break
+				remaining &= ~(1 << side)
+			_check("отделка тайла и каждого шлюза", tile.has_node(^"Trim") and remaining == 0,
+				"маска %d, двери %d" % [mask, doors])
+			tile.free()
 
 
 # --- 1. Обстановка — функция сида ---------------------------------------------
@@ -178,8 +214,14 @@ func _on_physics_tick(_delta: float) -> void:
 	var aisle := Vector3(_local_aabb(shelf, shelf).end.x + 0.25, 0.5, 0)
 	_check("проход вдоль стеллажа свободен", not _hit(shelf, aisle + Vector3.BACK, aisle + Vector3.FORWARD * 2.0, 1))
 
-	var cages := _vivarium.find_children("SM_animal_cage_*", "Node3D", false, false)
-	_check("в виварии есть клетки", not cages.is_empty())
+	for path in [^"Equipment/Bench", ^"Equipment/Cart"]:
+		var prop := _lab.get_node(path) as Node3D
+		var center := _local_aabb(prop, prop).get_center()
+		_check("у %s есть опора" % prop.name, _hit(prop, center + Vector3.UP * 2.0, center + Vector3.DOWN * 2.0, 1))
+
+	var cages := _vivarium.get_node(^"Equipment/Boxes").get_children()
+	_check("в виварии три бокса", cages.size() == 3)
+	_check("перед боксами свободный проход", not _hit(_vivarium, Vector3(-7, 0.7, -0.5), Vector3(3, 0.7, -0.5), 1 | C_Phasing.PERMEABLE_BIT))
 	for cage: Node3D in cages:
 		var bounds := _local_aabb(cage, cage)
 		var center := bounds.get_center()

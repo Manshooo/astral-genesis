@@ -1,7 +1,9 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://assets/levels/SM_corridor_P_corner/SM_corridor_P_corner.glb" id="1_mesh"]
 [ext_resource type="PackedScene" path="res://src/levels/lamp_corridor.tscn" id="lamp"]
+[ext_resource type="PackedScene" path="res://assets/levels/corridor_trim/SM_trim_corner.glb" id="trim"]
+[ext_resource type="Texture2D" path="res://assets/textures/wear/leak.png" id="leak"]
 
 [node name="CorridorCorner" type="Node3D"]
 
@@ -9,3 +11,16 @@
 
 [node name="Light" parent="." instance=ExtResource("lamp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+
+[node name="Trim" parent="." instance=ExtResource("trim")]
+
+[node name="BendStain" type="Decal" parent="Trim"]
+position = Vector3(-0.527, 0.658, -2.994)
+rotation = Vector3(1.5707963, 0, 0)
+size = Vector3(1.13, 0.066, 1.5)
+texture_albedo = ExtResource("leak")
+normal_fade = 0.75
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_length = 6.0
+cull_mask = 1

@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" path="res://src/levels/procedural/corridors/corridor_corner.tscn" id="3_corner"]
 [ext_resource type="PackedScene" path="res://src/levels/procedural/corridors/corridor_tee.tscn" id="4_tee"]
 [ext_resource type="PackedScene" path="res://src/levels/procedural/corridors/corridor_cross.tscn" id="5_cross"]
-[ext_resource type="PackedScene" path="res://assets/levels/SM_corridor_P_door_end/SM_corridor_P_door_end.glb" id="6_door_end"]
+[ext_resource type="PackedScene" path="res://src/levels/procedural/corridors/corridor_door_end.tscn" id="6_door_end"]
 [ext_resource type="PackedScene" path="res://src/levels/procedural/corridors/corridor_end.tscn" id="7_end"]
 
 [resource]

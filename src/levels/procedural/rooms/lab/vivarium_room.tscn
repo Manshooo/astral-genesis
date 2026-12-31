@@ -5,9 +5,11 @@
 [ext_resource type="Script" uid="uid://d3it37nh6j7in" path="res://src/components/level/c_room_shell.gd" id="3_jqxau"]
 [ext_resource type="Resource" uid="uid://cc13xk6btj5eg" path="res://data/room_walls_p.tres" id="4_lh1oc"]
 [ext_resource type="PackedScene" uid="uid://cf6cx3bnpefhp" path="res://assets/levels/SM_room_P_shell_2x2x1/SM_room_P_shell_2x2x1.glb" id="5_5lyph"]
-[ext_resource type="PackedScene" uid="uid://cs1ogsnm0eh50" path="res://assets/props/SM_animal_cage_B/SM_animal_cage_B.glb" id="7_m6osu"]
-[ext_resource type="PackedScene" uid="uid://npfkqqy41ta8" path="res://assets/props/SM_animal_cage_C/SM_animal_cage_C.glb" id="8_vquqx"]
-[ext_resource type="PackedScene" uid="uid://b2172qd47jicw" path="res://assets/props/SM_Animal_cage_A/SM_Animal_cage_A.glb" id="9_xikcx"]
+[ext_resource type="PackedScene" path="res://assets/props/lab/SM_vivarium_1.glb" id="small"]
+[ext_resource type="PackedScene" path="res://assets/props/lab/SM_vivarium_2.glb" id="medium"]
+[ext_resource type="PackedScene" path="res://assets/props/lab/SM_vivarium_3.glb" id="large"]
+[ext_resource type="PackedScene" path="res://assets/props/lab/SM_vivarium_drain.glb" id="drain"]
+[ext_resource type="Texture2D" path="res://assets/textures/wear/scuff.png" id="scuff"]
 [ext_resource type="PackedScene" uid="uid://cpvk48wt6akpa" path="res://src/entities/body/e_body_hound.tscn" id="10_1sr8u"]
 [ext_resource type="PackedScene" path="res://src/levels/lamp.tscn" id="lamp"]
 [ext_resource type="Material" path="res://assets/materials/MAT_concrete_cast_floor.tres" id="fin_concrete_cast_floor"]
@@ -44,14 +46,50 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6.15, 0)
 light_color = Color(0.84, 0.96, 0.93, 1)
 light_energy = 2.6
 
-[node name="SM_animal_cage_B2" parent="." unique_id=688918385 instance=ExtResource("7_m6osu")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 5)
+[node name="Equipment" type="Node3D" parent="."]
 
-[node name="SM_animal_cage_C2" parent="." unique_id=158699151 instance=ExtResource("8_vquqx")]
-transform = Transform3D(0.8660254, 0, 0.5, 0, 1, 0, -0.5, 0, 0.8660254, -1, 0, 2)
+[node name="Boxes" type="Node3D" parent="Equipment"]
+position = Vector3(-1, 0, 0.5)
+rotation = Vector3(0, 3.1415927, 0)
 
-[node name="SM_animal_cage_A2" parent="." unique_id=1351094476 instance=ExtResource("9_xikcx")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 3)
+[node name="Small" parent="Equipment/Boxes" instance=ExtResource("small")]
+position = Vector3(4.08, 0, -0.5)
+
+[node name="Medium" parent="Equipment/Boxes" instance=ExtResource("medium")]
+position = Vector3(2.54, 0, -1)
+
+[node name="Large" parent="Equipment/Boxes" instance=ExtResource("large")]
+position = Vector3(0, 0, -1.5)
+
+[node name="InspectionLight" type="OmniLight3D" parent="Equipment/Boxes/Large"]
+position = Vector3(0, 2.612, 0.325)
+light_color = Color(0.78, 0.96, 0.91, 1)
+light_energy = 1.24
+omni_range = 3.56
+omni_attenuation = 1.24
+
+[node name="Drain" parent="Equipment" instance=ExtResource("drain")]
+position = Vector3(-2.54, 0, -0.14)
+
+[node name="Wash" type="Decal" parent="Equipment"]
+position = Vector3(-1.83, 0.011, -0.68)
+size = Vector3(1.92, 0.065, 0.955)
+texture_albedo = ExtResource("scuff")
+normal_fade = 0.75
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_length = 6.0
+cull_mask = 1
+
+[node name="WashSmall" type="Decal" parent="Equipment"]
+position = Vector3(-3.8, 0.009, -0.47)
+size = Vector3(1.26, 0.06, 0.659)
+texture_albedo = ExtResource("scuff")
+normal_fade = 0.75
+distance_fade_enabled = true
+distance_fade_begin = 14.0
+distance_fade_length = 6.0
+cull_mask = 1
 
 [node name="headog_skeleton" parent="." unique_id=1516563894 instance=ExtResource("10_1sr8u")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 0.2, 2)
