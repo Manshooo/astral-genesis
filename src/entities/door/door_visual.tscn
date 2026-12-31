@@ -19,11 +19,12 @@ auto_translate_mode = 2
 unique_name_in_owner = true
 transform = Transform3D(0.76, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.14, 0.181)
 pixel_size = 0.0044
+shaded = true
 double_sided = false
-modulate = Color(1, 0.48, 0.19, 1)
+modulate = Color(1, 0.7, 0.29, 1)
 font = ExtResource("4_font")
 font_size = 27
-outline_size = 4
+outline_size = 8
 uppercase = true
 
 [node name="RoomName" parent="door_leaf_L" instance=ExtResource("3_label")]
@@ -45,11 +46,12 @@ auto_translate_mode = 2
 unique_name_in_owner = true
 transform = Transform3D(-0.76, 0, 0, 0, 1, 0, 0, 0, -1, 0, 3.14, -0.181)
 pixel_size = 0.0044
+shaded = true
 double_sided = false
-modulate = Color(1, 0.48, 0.19, 1)
+modulate = Color(1, 0.7, 0.29, 1)
 font = ExtResource("4_font")
 font_size = 27
-outline_size = 4
+outline_size = 8
 uppercase = true
 
 [node name="CorridorName" parent="door_leaf_R" instance=ExtResource("3_label")]

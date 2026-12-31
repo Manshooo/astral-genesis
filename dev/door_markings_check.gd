@@ -17,6 +17,7 @@ func _ready() -> void:
 	_check_addresses(layer)
 	_check_welded()
 	var door := layer.room(hub.id).doors[0]
+	_check_marking_light(door.get_node(^"Visual") as DoorVisual)
 	_check_seal(door, hub.id)
 	await _check_motion(door)
 	RunManager._end_run()
@@ -98,6 +99,14 @@ func _check_welded() -> void:
 	_check("у заваренной двери нет ложного адреса", not visual.get_node(^"%CorridorCode").visible)
 	_check("у заваренной двери есть предупреждение", not visual.get_node(^"%InsideLock").text.is_empty())
 	visual.free()
+
+
+func _check_marking_light(visual: DoorVisual) -> void:
+	for label: Label3D in visual.find_children("*", "Label3D", true, false):
+		_check("надпись %s учитывает освещение" % label.name, label.shaded)
+		var plate := label.get_node_or_null(^"Plate") as Sprite3D
+		if plate:
+			_check("подложка %s учитывает освещение" % label.name, plate.shaded)
 
 
 func _check_seal(door: Entity, hub_id: StringName) -> void:
